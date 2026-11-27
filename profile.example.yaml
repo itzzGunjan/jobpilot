@@ -1,0 +1,96 @@
+# jobpilot profile: your details and what jobs you want.
+# Copy to profile.yaml (`jobpilot init`), fill it in, then run `jobpilot check`.
+# profile.yaml is git-ignored: it holds personal details.
+
+name: Your Name
+first_name: Your
+last_name: Name
+email: you@example.com
+phone: "+91 90000 00000"
+location: Gurugram
+linkedin: https://linkedin.com/in/you
+github: https://github.com/you
+portfolio: ""
+resume_pdf: /path/to/resume.pdf
+
+current_company: ""
+current_title: ""
+experience_years: 1          # total professional experience, e.g. 0.5 or 2
+highest_qualification: B.Tech
+degree: B.Tech in Computer Science
+college: ""
+graduation_year: 2026
+cgpa: null
+
+# Asked by almost every application. Applying waits until these are filled.
+current_ctc_lpa: null        # e.g. 6   (lakhs per annum)
+expected_ctc_lpa: null       # e.g. 10
+notice_period_days: null     # e.g. 30
+willing_to_relocate: true
+date_of_birth: null          # only used if a form asks, e.g. "14/06/2004"
+gender: null                 # only used if a form asks
+
+search:
+  keywords: ["python developer", "software engineer", "backend developer"]
+  locations: [gurugram, delhi-ncr, noida, bengaluru, remote]
+  experience: 1              # Naukri's years-of-experience filter
+  max_job_age_days: 7        # only jobs posted in the last N days
+  pages_per_search: 2        # 20 jobs per page
+
+match:
+  min_score: 60              # 0-100; only jobs at or above this are applied to
+  target_title_words: [python, software, backend, developer, engineer, sde]
+  avoid_title_words: [senior, sr, sr., lead, manager, principal, architect, staff, head, director,
+                      intern, sales, salesforce, sap, php, .net, tester, test engineer, testing, qa, quality, mainframe]
+  locations: [gurugram, gurgaon, delhi, "new delhi", noida, ncr, bengaluru, bangalore, india,
+              hyderabad, pune, remote]
+  avoid_locations: [usa, "united states", us, canada, uk, "united kingdom", london, europe,
+                    emea, germany, ireland, singapore, "san francisco", "new york", seattle]
+  extra_skills: []           # skills to count as yours even if your resume doesn't list them
+
+apply:
+  max_per_run: 20
+  delay_seconds: [15, 40]    # pause between applications
+
+# Your own answers to screening questions. `pattern` is a regular expression matched
+# against the question; the first match wins and overrides the built-in answers.
+answers:
+  - pattern: "authori[sz]ed to work in india|work permit.*india"
+    answer: "Yes"
+  - pattern: "sponsorship"
+    answer: "No"
+
+# Company career pages, read through their public job-board APIs (all verified).
+companies:
+  - {name: Razorpay, ats: greenhouse, board: razorpaysoftwareprivatelimited}
+  - {name: Groww, ats: greenhouse, board: groww}
+  - {name: Druva, ats: greenhouse, board: druva}
+  - {name: Rubrik, ats: greenhouse, board: rubrik}
+  - {name: Databricks, ats: greenhouse, board: databricks}
+  - {name: Stripe, ats: greenhouse, board: stripe}
+  - {name: MongoDB, ats: greenhouse, board: mongodb}
+  - {name: GitLab, ats: greenhouse, board: gitlab}
+  - {name: Elastic, ats: greenhouse, board: elastic}
+  - {name: HackerRank, ats: greenhouse, board: hackerrank}
+  - {name: Anthropic, ats: greenhouse, board: anthropic}
+  - {name: CRED, ats: lever, board: cred}
+  - {name: Zeta, ats: lever, board: zeta}
+  - {name: Paytm, ats: lever, board: paytm}
+  - {name: FamPay, ats: lever, board: fampay}
+  - {name: Sarvam AI, ats: ashby, board: sarvam}
+  - {name: OpenAI, ats: ashby, board: openai}
+  - {name: Perplexity, ats: ashby, board: perplexity}
+  - {name: Meesho, ats: lever, board: meesho}
+  - {name: Porter, ats: lever, board: porter}
+  - {name: InMobi, ats: greenhouse, board: inmobi}
+  - {name: Glance, ats: greenhouse, board: glance}
+  - {name: Observe.AI, ats: greenhouse, board: observeai}
+  - {name: Sigmoid, ats: greenhouse, board: sigmoid}
+  - {name: Freshworks, ats: smartrecruiters, board: Freshworks}
+  - {name: Swiggy, ats: smartrecruiters, board: swiggy}
+  - {name: ServiceNow, ats: smartrecruiters, board: ServiceNow}
+
+# Never applied to without asking you first (company name words, case-insensitive).
+# Leave this out to use the built-in list: Google, Meta, Amazon, Apple, Netflix, Microsoft,
+# Nvidia, Adobe, Salesforce, Oracle, Uber, Atlassian, Stripe, Databricks, OpenAI, ...
+# ask_first: [google, meta, amazon, apple, netflix, microsoft]
