@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · jobpilot</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23d9824e'/><stop offset='1' stop-color='%23a8462a'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><path d='M9 17l14-7-5 14-3-5z' fill='%23fff7ec'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="auth-page">
+  <main class="auth">
+    <!-- Left: story -->
+    <section class="auth__story">
+      <a class="brand brand--light" href="/login" aria-label="jobpilot">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#fff4e6" fill-opacity="0.18"/>
+          <path d="M9 17l14-7-5 14-3-5z" fill="#fff7ec"/>
+        </svg>
+        <span class="brand__name">jobpilot</span>
+      </a>
+
+      <div class="auth__pitch">
+        <h6 class="eyebrow">Your job search, on autopilot</h6>
+        <h1>Apply smarter.<br>Keep the judgement calls.</h1>
+        <p class="auth__lede">jobpilot reads your resume, finds jobs that really fit, and applies for you. It always asks you first for the companies that matter most.</p>
+      </div>
+
+      <ul class="auth__points">
+        <li>
+          <span class="auth__icon">1</span>
+          <div><h4>Matches jobs to your resume</h4><p>Naukri, LinkedIn, Glassdoor, big tech and 30+ company career pages.</p></div>
+        </li>
+        <li>
+          <span class="auth__icon">2</span>
+          <div><h4>Applies for you, politely</h4><p>Answers screening questions from your details and never guesses the rest.</p></div>
+        </li>
+        <li>
+          <span class="auth__icon">3</span>
+          <div><h4>Your own private workspace</h4><p>Your profile, resume and application history are yours alone.</p></div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Right: form -->
+    <section class="auth__panel">
+      <div class="auth__card">
+        <div class="segmented" role="tablist">
+          <button type="button" role="tab" class="on" data-mode="login" aria-selected="true">Sign in</button>
+          <button type="button" role="tab" data-mode="signup" aria-selected="false">Create account</button>
+        </div>
+
+        <header class="auth__head">
+          <h2 id="auth-title">Welcome back</h2>
+          <p class="muted" id="auth-sub">Sign in to see your matches and applications.</p>
+        </header>
+
+        <a class="btn btn--google" id="google" href="/auth/google">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </a>
+        <p class="auth__hint" id="google-hint" hidden>Google sign-in isn't set up on this computer yet. Use email for now.</p>
+
+        <div class="divider"><span>or with email</span></div>
+
+        <form id="auth-form" class="auth__form" novalidate>
+          <label class="field" id="name-field" hidden>
+            <span class="field__label">Full name</span>
+            <input name="name" autocomplete="name" placeholder="Gunjan Kumar">
+          </label>
+          <label class="field">
+            <span class="field__label">Email</span>
+            <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          </label>
+          <label class="field">
+            <span class="field__label">Password</span>
+            <input name="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" required minlength="8">
+          </label>
+          <p class="form-error" id="error" role="alert" hidden></p>
+          <button class="btn btn--terra btn--block" type="submit" id="submit">Sign in</button>
+        </form>
+
+        <p class="auth__fine">Everything stays on this computer. jobpilot never sees your job-site passwords: you log in to those yourself in the browser it opens.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/assets/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jobpilot</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23d9824e'/><stop offset='1' stop-color='%23a8462a'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><path d='M9 17l14-7-5 14-3-5z' fill='%23fff7ec'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="#overview" aria-label="jobpilot home">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="brand-g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#d9824e"/>
+              <stop offset="1" stop-color="#a8462a"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="9" fill="url(#brand-g)"/>
+          <path d="M9 17l14-7-5 14-3-5z" fill="#fff7ec"/>
+        </svg>
+        <span class="brand__name">jobpilot</span>
+      </a>
+
+      <nav class="tabs" aria-label="Sections">
+        <a href="#overview" data-view="overview">Overview</a>
+        <a href="#jobs" data-view="jobs">Jobs</a>
+        <a href="#waiting" data-view="waiting">Waiting <span class="tabs__count" id="waiting-count"></span></a>
+        <a href="#profile" data-view="profile">Profile</a>
+      </nav>
+
+      <div class="topbar__right">
+        <div class="runstate" id="runstate"><span class="runstate__dot"></span><span id="runstate-text">idle</span></div>
+        <div class="user" id="user">
+          <button class="user__button" id="user-button" aria-haspopup="true" aria-expanded="false">
+            <span class="avatar" id="avatar"></span>
+            <span class="user__name" id="user-name"></span>
+          </button>
+          <div class="user__menu" id="user-menu" hidden>
+            <p class="user__email" id="user-email"></p>
+            <a href="#profile">Profile</a>
+            <button id="logout">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ============================================================ Onboarding -->
+    <section id="view-onboarding" class="view" hidden>
+      <div class="onboard">
+        <div class="onboard__intro">
+          <h6 class="eyebrow eyebrow--dark">Step 1 of 1</h6>
+          <h2>Let's set up your profile</h2>
+          <p class="muted">jobpilot uses these details to pick jobs for you and to answer the questions employers ask. You can change any of it later.</p>
+          <ul class="rules">
+            <li>Only you can see this workspace</li>
+            <li>Your resume is read on this computer to find your skills</li>
+            <li>Top-tier companies always wait for your OK</li>
+          </ul>
+        </div>
+
+        <form id="onboard-form" class="card onboard__form" novalidate>
+          <fieldset class="onboard__group">
+            <legend><h4>About you</h4></legend>
+            <div class="form-grid">
+              <label class="field"><span class="field__label">Full name</span><input name="name" required autocomplete="name"></label>
+              <label class="field"><span class="field__label">Phone</span><input name="phone" autocomplete="tel" placeholder="+91 90000 00000"></label>
+              <label class="field"><span class="field__label">City</span><input name="location" required placeholder="Gurugram"></label>
+              <label class="field"><span class="field__label">Experience</span>
+                <span class="input-group"><input name="experience_years" type="number" step="0.5" min="0" value="0" required><span class="input-group__suffix">years</span></span>
+              </label>
+              <label class="field"><span class="field__label">LinkedIn</span><input name="linkedin" placeholder="https://linkedin.com/in/you"></label>
+              <label class="field"><span class="field__label">GitHub</span><input name="github" placeholder="https://github.com/you"></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="onboard__group">
+            <legend><h4>What employers ask</h4></legend>
+            <div class="form-grid form-grid--3">
+              <label class="field"><span class="field__label">Current CTC</span>
+                <span class="input-group"><input name="current_ctc_lpa" type="number" step="0.1" min="0"><span class="input-group__suffix">LPA</span></span>
+              </label>
+              <label class="field"><span class="field__label">Expected CTC</span>
+                <span class="input-group"><input name="expected_ctc_lpa" type="number" step="0.1" min="0"><span class="input-group__suffix">LPA</span></span>
+              </label>
+              <label class="field"><span class="field__label">Notice period</span>
+                <span class="input-group"><input name="notice_period_days" type="number" min="0"><span class="input-group__suffix">days</span></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="onboard__group">
+            <legend><h4>Jobs you want</h4></legend>
+            <label class="field"><span class="field__label">Roles, separated by commas</span>
+              <input name="keywords" required value="software engineer, python developer, backend developer">
+            </label>
+            <label class="field"><span class="field__label">Places, separated by commas</span>
+              <input name="locations" required value="bengaluru, gurugram, remote">
+            </label>
+          </fieldset>
+
+          <fieldset class="onboard__group">
+            <legend><h4>Your resume</h4></legend>
+            <label class="dropzone" id="dropzone">
+              <input type="file" name="resume" accept="application/pdf" required>
+              <span class="dropzone__title" id="dropzone-title">Choose your resume (PDF)</span>
+              <span class="muted small">jobpilot reads your skills from it and uploads it with applications.</span>
+            </label>
+          </fieldset>
+
+          <p class="form-error" id="onboard-error" role="alert" hidden></p>
+          <div class="card__foot">
+            <button class="btn btn--terra" type="submit" id="onboard-submit">Create my workspace</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============================================================ Overview -->
+    <section id="view-overview" class="view">
+      <div class="hero">
+        <div class="hero__text">
+          <h6 class="eyebrow">Your job search ledger</h6>
+          <h1 class="hero__title" id="greeting">Good day</h1>
+          <p class="hero__lede" id="hero-lede">Reading your progress…</p>
+          <div class="hero__actions">
+            <a class="btn btn--light" href="#jobs">Browse matches</a>
+            <a class="btn btn--ghost-light" href="#waiting">Waiting for you</a>
+          </div>
+        </div>
+        <div class="hero__dial" aria-hidden="true">
+          <div class="dial" id="dial"><span id="dial-value">0</span><small>of 45 today</small></div>
+        </div>
+      </div>
+
+      <div class="notice" id="missing" hidden></div>
+
+      <div class="stats" id="figures"></div>
+
+      <div class="grid grid--2">
+        <article class="card card--action">
+          <header class="card__head">
+            <span class="chip chip--sage">1</span>
+            <div>
+              <h3>Find jobs</h3>
+              <p class="muted">Searches the sites you tick and scores every job against your resume.</p>
+            </div>
+          </header>
+          <form id="search-form" class="card__body">
+            <fieldset class="checks">
+              <legend class="sr-only">Sites</legend>
+              <label class="check"><input type="checkbox" value="naukri" checked><span>Naukri</span></label>
+              <label class="check"><input type="checkbox" value="linkedin" checked><span>LinkedIn</span></label>
+              <label class="check"><input type="checkbox" value="bigtech" checked><span>Google · Amazon · Microsoft</span></label>
+              <label class="check"><input type="checkbox" value="companies" checked><span>Company career pages</span></label>
+              <label class="check"><input type="checkbox" value="glassdoor"><span>Glassdoor</span></label>
+            </fieldset>
+            <div class="card__foot">
+              <button class="btn btn--sage" type="submit">Search now</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card card--action">
+          <header class="card__head">
+            <span class="chip chip--terra">2</span>
+            <div>
+              <h3>Apply on Naukri</h3>
+              <p class="muted">Best matches first. Top-tier companies are held back for your OK.</p>
+            </div>
+          </header>
+          <form id="apply-form" class="card__body">
+            <label class="field field--inline">
+              <span class="field__label">Applications this run</span>
+              <span class="input-group">
+                <input type="number" id="apply-limit" min="1" max="45" value="10">
+                <span class="input-group__suffix">jobs</span>
+              </span>
+            </label>
+            <ul class="rules">
+              <li>Never applies to the same job twice</li>
+              <li>Waits 15–40 seconds between applications</li>
+              <li>Stops at 45 a day, below Naukri's limit</li>
+              <li>Leaves questions it can't answer for you</li>
+            </ul>
+            <div class="card__foot">
+              <button class="btn btn--outline" type="button" id="dry-run">Dry run</button>
+              <button class="btn btn--terra" type="submit">Apply now</button>
+            </div>
+          </form>
+        </article>
+      </div>
+
+      <article class="card console">
+        <header class="console__head">
+          <h4>Activity log</h4>
+          <button class="btn btn--tiny btn--ghost-light" id="stop" hidden>Stop</button>
+        </header>
+        <pre class="console__body" id="log">Nothing has run yet.</pre>
+      </article>
+
+      <article class="card">
+        <header class="card__head card__head--plain">
+          <h3>Recently applied</h3>
+        </header>
+        <div class="list" id="recent"></div>
+      </article>
+    </section>
+
+    <!-- ============================================================ Jobs -->
+    <section id="view-jobs" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h6 class="eyebrow eyebrow--dark">Jobs</h6>
+          <h2>Every job jobpilot has seen</h2>
+          <p class="muted">Scored against your resume. ★ marks top-tier companies that always ask you first.</p>
+        </div>
+        <span class="pill pill--count" id="jobs-count"></span>
+      </div>
+
+      <form class="toolbar" id="filters">
+        <label class="field">
+          <span class="field__label">Show</span>
+          <select id="f-status">
+            <option value="matches">Matches to act on</option>
+            <option value="applied">Applied</option>
+            <option value="needs_manual">Needs you</option>
+            <option value="external">Company site</option>
+            <option value="ask_you">Waiting for your OK</option>
+            <option value="skipped">Skipped</option>
+            <option value="failed">Failed</option>
+            <option value="rejected">Not a match (with reasons)</option>
+            <option value="all">Everything seen, best first</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">Site</span>
+          <select id="f-source">
+            <option value="">All sites</option>
+            <option>naukri</option><option>linkedin</option><option>glassdoor</option>
+            <option>google</option><option>amazon</option><option>microsoft</option>
+            <option>greenhouse</option><option>lever</option><option>ashby</option>
+            <option>smartrecruiters</option>
+          </select>
+        </label>
+        <label class="field field--grow">
+          <span class="field__label">Search</span>
+          <input type="search" id="f-q" placeholder="Title or company">
+        </label>
+      </form>
+
+      <div class="list" id="jobs-table"></div>
+    </section>
+
+    <!-- ============================================================ Waiting -->
+    <section id="view-waiting" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h6 class="eyebrow eyebrow--dark">Waiting for you</h6>
+          <h2>Decisions only you should make</h2>
+          <p class="muted">jobpilot never applies to these on its own.</p>
+        </div>
+      </div>
+
+      <article class="card card--rose">
+        <header class="card__head">
+          <span class="chip chip--rose">★</span>
+          <div>
+            <h3>Top-tier companies</h3>
+            <p class="muted">Approve to let jobpilot apply, or open the job and apply yourself.</p>
+          </div>
+        </header>
+        <div class="list" id="ask-table"></div>
+      </article>
+
+      <article class="card card--ochre">
+        <header class="card__head">
+          <span class="chip chip--ochre">?</span>
+          <div>
+            <h3>Needs you</h3>
+            <p class="muted">A question jobpilot won't guess, or a form it couldn't finish. The reason is in the note.</p>
+          </div>
+        </header>
+        <div class="list" id="manual-table"></div>
+      </article>
+    </section>
+
+    <!-- ============================================================ Profile -->
+    <section id="view-profile" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h6 class="eyebrow eyebrow--dark">Profile</h6>
+          <h2>What jobpilot tells employers</h2>
+          <p class="muted">These details fill forms and answer screening questions.</p>
+        </div>
+      </div>
+
+      <div class="grid grid--profile">
+        <article class="card">
+          <header class="card__head card__head--plain"><h3>Details used in applications</h3></header>
+          <form id="profile-form" class="form-grid">
+            <label class="field">
+              <span class="field__label">Current CTC</span>
+              <span class="input-group"><input type="number" step="0.1" name="current_ctc_lpa"><span class="input-group__suffix">LPA</span></span>
+            </label>
+            <label class="field">
+              <span class="field__label">Expected CTC</span>
+              <span class="input-group"><input type="number" step="0.1" name="expected_ctc_lpa"><span class="input-group__suffix">LPA</span></span>
+            </label>
+            <label class="field">
+              <span class="field__label">Notice period</span>
+              <span class="input-group"><input type="number" name="notice_period_days"><span class="input-group__suffix">days</span></span>
+            </label>
+            <label class="field">
+              <span class="field__label">Experience</span>
+              <span class="input-group"><input type="number" step="0.5" name="experience_years"><span class="input-group__suffix">years</span></span>
+            </label>
+            <label class="field">
+              <span class="field__label">Minimum match score</span>
+              <span class="input-group"><input type="number" name="min_score" min="0" max="100"><span class="input-group__suffix">/ 100</span></span>
+            </label>
+            <label class="field">
+              <span class="field__label">Applications per run</span>
+              <span class="input-group"><input type="number" name="max_per_run" min="1" max="45"><span class="input-group__suffix">max 45</span></span>
+            </label>
+            <div class="form-grid__foot">
+              <button class="btn btn--terra" type="submit">Save changes</button>
+              <span class="muted" id="saved"></span>
+            </div>
+          </form>
+        </article>
+
+        <article class="card card--sage">
+          <header class="card__head card__head--plain"><h3>About you</h3></header>
+          <dl class="facts" id="facts"></dl>
+          <div class="resume-row">
+            <div>
+              <h5>Resume</h5>
+              <p class="muted small" id="resume-state"></p>
+            </div>
+            <label class="btn btn--tiny btn--outline">
+              Replace
+              <input type="file" id="resume-input" accept="application/pdf" hidden>
+            </label>
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
+        <header class="card__head card__head--plain">
+          <h3>Skills read from your resume</h3>
+        </header>
+        <div class="tags" id="skills"></div>
+      </article>
+
+      <div class="grid grid--2">
+        <article class="card">
+          <header class="card__head card__head--plain"><h3>Searching for</h3></header>
+          <div id="searching"></div>
+        </article>
+        <article class="card">
+          <header class="card__head card__head--plain"><h3>Always asks before applying to</h3></header>
+          <div class="tags tags--rose" id="ask-first"></div>
+        </article>
+      </div>
+
+      <p class="muted small">Lists such as keywords, locations and companies are edited in <code>profile.yaml</code>.</p>
+    </section>
+  </main>
+
+  <footer class="container">
+    <div class="footer">
+      <h6>jobpilot</h6>
+      <p>Runs on this computer. Nothing is sent anywhere except the job sites themselves.</p>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
