@@ -1,0 +1,200 @@
+{
+ "jobDetails": [
+  {
+   "title": "Low Latency Developer",
+   "logoPath": "https://img.naukimg.com/logo_images/groups/v1/949064.gif",
+   "logoPathV3": "https://img.naukimg.com/logo_images/groups/v1/949064.gif",
+   "jobId": "210722501350",
+   "currency": "INR",
+   "footerPlaceholderLabel": "30+ Days Ago",
+   "footerPlaceholderColor": "grey",
+   "companyName": "Tower Research Capital",
+   "isSaved": false,
+   "tagsAndSkills": "Computer science,Linux,HTTP,market data,high performance computing,Research,Troubleshooting,Risk management",
+   "placeholders": [
+    {
+     "type": "experience",
+     "label": "0-3 Yrs"
+    },
+    {
+     "type": "salary",
+     "label": "Not disclosed"
+    },
+    {
+     "type": "location",
+     "label": "Gurugram"
+    }
+   ],
+   "companyId": 1334934,
+   "jdURL": "/job-listings-low-latency-developer-tower-research-capital-gurugram-0-to-3-years-210722501350",
+   "staticUrl": "tower-research-capital-jobs-careers-247368",
+   "ambitionBoxData": {
+    "Url": "https://www.ambitionbox.com/reviews/tower-research-capital-llc-reviews?utm_campaign=srp_ratings&utm_medium=desktop&utm_source=naukri",
+    "ReviewsCount": 30,
+    "AggregateRating": "3.9",
+    "Title": "Tower Research Capital LLC Reviews by Employees"
+   },
+   "jobDescription": "Software development experience as demonstrated through course work,research projects,or open source activities,prefer",
+   "showMultipleApply": false,
+   "groupId": 949064,
+   "isTopGroup": 0,
+   "createdDate": 1658408695000,
+   "mode": "crawled",
+   "board": "1",
+   "salaryDetail": {
+    "minimumSalary": 0,
+    "maximumSalary": 0,
+    "currency": "INR",
+    "hideSalary": true,
+    "variablePercentage": 0.0,
+    "minSalaryPerMonth": 0,
+    "maxSalaryPerMonth": 0,
+    "ctcBreakup": {}
+   },
+   "experienceText": "0-3 Yrs",
+   "minimumExperience": "0",
+   "maximumExperience": "3",
+   "applyByTime": "10:34 PM",
+   "companyApplyJob": true,
+   "walkinJob": false,
+   "companyApplyUrl": "https://www.naukri.com/cloudgateway-apply/apply-services/v0/apply/saveCompanyApply?id=&file=210722501350&logstr=srprestapi",
+   "applyRedirectUrl": "https://tower-research.com/open-positions/?gh_jid=4357723",
+   "segmentedTemplateId": "Template1",
+   "questionnaireIdPresent": false,
+   "roleCategoryGid": "1028",
+   "todaysJob": false,
+   "jobAgentEligle": false,
+   "segmentedQuestions": false,
+   "saved": false
+  },
+  {
+   "title": "Associate Full-Stack Developer(Python + Node.js)",
+   "logoPath": "https://img.naukimg.com/logo_images/groups/v1/737620.gif",
+   "logoPathV3": "https://img.naukimg.com/logo_images/groups/v1/737620.gif",
+   "jobId": "241126014780",
+   "currency": "INR",
+   "footerPlaceholderLabel": "3 Days Ago",
+   "footerPlaceholderColor": "grey",
+   "companyName": "Rankwatch",
+   "isSaved": false,
+   "tagsAndSkills": "MongoDB,Python,Node.js,Full Stack,Java,Docker,SQL,Javas",
+   "placeholders": [
+    {
+     "type": "experience",
+     "label": "0-2 Yrs"
+    },
+    {
+     "type": "salary",
+     "label": "6-7 Lacs PA"
+    },
+    {
+     "type": "location",
+     "label": "Remote"
+    }
+   ],
+   "companyId": 1061424,
+   "jdURL": "/job-listings-associate-full-stack-developer-python-node-js-rankwatch-gurugram-0-to-2-years-241126014780",
+   "staticUrl": "rankwatch-jobs-careers-1061424",
+   "ambitionBoxData": {
+    "Url": "https://www.ambitionbox.com/reviews/rankwatch-reviews?utm_campaign=srp_ratings&utm_medium=desktop&utm_source=naukri",
+    "ReviewsCount": 16,
+    "AggregateRating": "4.3",
+    "Title": "RankWatch Reviews by Employees"
+   },
+   "jobDescription": "Git,and a preference for small,reviewable changes. <br><br> A habit of adding a test when you fix a bug. SEO knowledge is not required<br><br> Hands-on experience in Node.js or Python,and a willingness to work in both",
+   "showMultipleApply": false,
+   "groupId": 737620,
+   "isTopGroup": 0,
+   "createdDate": 1795502387473,
+   "mode": "jp",
+   "board": "1",
+   "salaryDetail": {
+    "minimumSalary": 600000,
+    "maximumSalary": 700000,
+    "currency": "INR",
+    "hideSalary": false,
+    "variablePercentage": 0.0
+   },
+   "experienceText": "0-2 Yrs",
+   "minimumExperience": "0",
+   "maximumExperience": "2",
+   "applyByTime": "4:09 PM",
+   "companyApplyJob": false,
+   "walkinJob": false,
+   "segmentedTemplateId": "Template1",
+   "questionnaireIdPresent": false,
+   "roleCategoryGid": "1028",
+   "todaysJob": false,
+   "jobAgentEligle": true,
+   "segmentedQuestions": false,
+   "saved": false
+  },
+  {
+   "title": "Python Fullstack Developer",
+   "logoPath": "https://img.naukimg.com/logo_images/groups/v1/8314841.gif",
+   "logoPathV3": "https://img.naukimg.com/logo_images/groups/v1/8314841.gif",
+   "jobId": "201126028818",
+   "currency": "INR",
+   "footerPlaceholderLabel": "6 Days Ago",
+   "footerPlaceholderColor": "grey",
+   "companyName": "Nxtwave Disruptive Technologies",
+   "isSaved": false,
+   "tagsAndSkills": "Artificial Intelligence,SQL,Python,React Native,React.js,Ml,Javascript,Django",
+   "placeholders": [
+    {
+     "type": "experience",
+     "label": "0-1 Yrs"
+    },
+    {
+     "type": "salary",
+     "label": "4-5 Lacs PA"
+    },
+    {
+     "type": "location",
+     "label": "Gurugram, Delhi / NCR"
+    }
+   ],
+   "companyId": 6464318,
+   "jdURL": "/job-listings-python-fullstack-developer-nxtwave-disruptive-technologies-gurugram-delhi-ncr-0-to-1-years-201126028818",
+   "staticUrl": "nxtwave-disruptive-technologies-jobs-careers-6464318",
+   "ambitionBoxData": {
+    "Url": "https://www.ambitionbox.com/reviews/nxtwave-reviews?utm_campaign=srp_ratings&utm_medium=desktop&utm_source=naukri",
+    "ReviewsCount": 1635,
+    "AggregateRating": "3.2",
+    "Title": "NxtWave Reviews by Employees"
+   },
+   "jobDescription": "Internship Duration: Three Months<br><br>Internship Stipend: 10000 per month<br><br>Skills Required <br><br>Candidates should be good with Python,DJango,React.js,SQL,Anyone AI Tools<br><br>are preferred",
+   "showMultipleApply": false,
+   "groupId": 8314841,
+   "isTopGroup": 0,
+   "createdDate": 1795181720226,
+   "mode": "jp",
+   "board": "1",
+   "vacancy": 2,
+   "salaryDetail": {
+    "minimumSalary": 400000,
+    "maximumSalary": 500000,
+    "currency": "INR",
+    "hideSalary": false,
+    "variablePercentage": 0.0
+   },
+   "experienceText": "0-1 Yrs",
+   "minimumExperience": "0",
+   "maximumExperience": "1",
+   "applyByTime": "11:05 PM",
+   "companyApplyJob": false,
+   "walkinJob": false,
+   "segmentedTemplateId": "Template1",
+   "questionnaireIdPresent": true,
+   "brandedJD": {
+    "templateId": 11274
+   },
+   "roleCategoryGid": "1028",
+   "todaysJob": false,
+   "jobAgentEligle": true,
+   "segmentedQuestions": false,
+   "saved": false
+  }
+ ],
+ "isLoggedIn": false
+}
