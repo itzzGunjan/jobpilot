@@ -10,9 +10,9 @@ wheels/
 .venv
 
 # personal data: your details, browser login, application history, secrets
-.env
-profile.yaml
-data/
+/.env
+/profile.yaml
+/data/
 .pytest_cache/
 .ruff_cache/
 .DS_Store

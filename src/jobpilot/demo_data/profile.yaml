@@ -1,0 +1,51 @@
+# Sample profile for the public demo. Not a real person.
+name: Demo Candidate
+first_name: Demo
+last_name: Candidate
+email: demo@jobpilot.example
+phone: "+91 90000 00000"
+location: Bengaluru
+linkedin: ""
+github: https://github.com/itzzGunjan/jobpilot
+portfolio: ""
+resume_pdf: /nonexistent/demo-resume.pdf
+current_company: Example Labs
+current_title: Software Engineer
+experience_years: 1
+highest_qualification: B.Tech
+degree: B.Tech in Computer Science
+college: Example Institute of Technology
+graduation_year: 2025
+cgpa: 8.1
+current_ctc_lpa: 6
+expected_ctc_lpa: 10
+notice_period_days: 30
+willing_to_relocate: true
+
+search:
+  keywords: [python developer, software engineer, backend developer, ai engineer, generative ai engineer]
+  locations: [gurugram, delhi-ncr, noida, bengaluru, remote]
+  experience: 1
+  max_job_age_days: 7
+  pages_per_search: 2
+
+match:
+  min_score: 60
+  target_title_words: [python, software, backend, developer, engineer, sde, ai, ml, llm, genai, "generative ai"]
+  avoid_title_words: [senior, sr, sr., lead, manager, principal, architect, staff, head, director, intern]
+  locations: [gurugram, gurgaon, delhi, noida, ncr, bengaluru, bangalore, india, hyderabad, pune, remote]
+  avoid_locations: [usa, "united states", us, uk, london, europe, singapore]
+  # The demo has no resume file, so its skills are listed here.
+  extra_skills: [python, fastapi, docker, sql, llm, rag, ai agents, pytest, git, rest api, llm evaluation,
+                 mcp, langchain, java, typescript, react, linux, prompt engineering, embeddings]
+
+apply:
+  max_per_run: 20
+  delay_seconds: [15, 40]
+
+companies:
+  - {name: Razorpay, ats: greenhouse, board: razorpaysoftwareprivatelimited}
+  - {name: CRED, ats: lever, board: cred}
+  - {name: Meesho, ats: lever, board: meesho}
+  - {name: Sarvam AI, ats: ashby, board: sarvam}
+  - {name: Freshworks, ats: smartrecruiters, board: Freshworks}
