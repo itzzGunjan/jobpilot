@@ -363,6 +363,39 @@
       </div>
 
       <article class="card">
+        <header class="card__head">
+          <span class="chip chip--terra">↗</span>
+          <div>
+            <h3>Job site logins</h3>
+            <p class="muted">A Chrome window opens on this computer. Log in there yourself (OTP is fine), then close the window. jobpilot keeps you logged in and never sees your password.</p>
+          </div>
+        </header>
+        <div class="login-buttons">
+          <button class="btn btn--terra" type="button" data-login="naukri">Log in to Naukri</button>
+          <button class="btn btn--outline" type="button" data-login="glassdoor">Log in to Glassdoor</button>
+          <button class="btn btn--outline" type="button" data-login="indeed">Log in to Indeed</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <header class="card__head">
+          <span class="chip chip--sage">⟳</span>
+          <div>
+            <h3>Daily autopilot</h3>
+            <p class="muted">Search Naukri and apply to new matches every day at the same time, even when this page is closed. The computer must be on. Top-tier companies still wait for your OK.</p>
+          </div>
+        </header>
+        <form class="schedule-row" id="schedule-form">
+          <label class="field field--inline">
+            <span class="field__label">Every day at</span>
+            <input type="time" id="schedule-at" value="10:30" required>
+          </label>
+          <button class="btn btn--sage" type="submit">Turn on</button>
+          <button class="btn btn--outline" type="button" id="schedule-off">Turn off</button>
+        </form>
+      </article>
+
+      <article class="card">
         <header class="card__head card__head--plain">
           <h3>Skills read from your resume</h3>
         </header>

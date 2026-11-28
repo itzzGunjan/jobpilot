@@ -82,5 +82,5 @@ document.querySelectorAll('.filters button').forEach(b => b.onclick = () => {{
     tr.hidden = b.dataset.f !== 'all' && tr.dataset.status !== b.dataset.f);
 }});
 </script></body></html>"""
-    path.write_text(html)
+    path.write_text(html, encoding="utf-8")
     return path

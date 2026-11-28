@@ -741,6 +741,9 @@ select:focus {
   border-top: 1px solid var(--line);
 }
 .resume-row label { cursor: pointer; }
+.login-buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.schedule-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); }
+.schedule-row .field--inline { grid-template-columns: auto 130px; gap: var(--s-3); }
 
 /* ---------------------------------------------------------------- onboarding */
 .onboard {

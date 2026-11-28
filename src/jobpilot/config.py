@@ -103,4 +103,4 @@ class Profile(BaseModel):
 def load(path: Path = PROFILE_PATH) -> Profile:
     if not path.exists():
         raise SystemExit(f"{path.name} not found. Run `jobpilot init` first.")
-    return Profile.model_validate(yaml.safe_load(path.read_text()))
+    return Profile.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))

@@ -282,3 +282,38 @@ def test_static_assets_and_login_page(app_factory):
     assert "Continue with Google" in c.get("/login").text
     assert c.get("/assets/style.css").status_code == 200
     assert c.get("/assets/login.js").status_code == 200
+
+
+def test_login_button_runs_login_in_the_persons_workspace(app_factory):
+    app, runners = app_factory()
+    c = client_for(app)
+    me = signup(c)
+    onboard(c)
+    assert c.post("/api/run", json={"action": "login", "site": "naukri"}).status_code == 200
+    assert runners[me["id"]].started == [["login", "naukri"]]
+    assert c.post("/api/run", json={"action": "login", "site": "facebook"}).status_code == 422
+
+
+def test_runner_output_is_utf8():
+    r = Runner(command=["python3", "-c"])
+    r.start("symbols", ["print('★ score ≥ 60 → ₹10 LPA')"])
+    r.proc.wait()
+    for _ in range(50):
+        if r.exit_code is not None:
+            break
+        time.sleep(0.05)
+    assert r.state()["lines"] == ["★ score ≥ 60 → ₹10 LPA"]
+
+
+def test_daily_autopilot_buttons_schedule_this_account(app_factory):
+    app, runners = app_factory()
+    c = client_for(app)
+    me = signup(c)
+    onboard(c)
+    assert c.post("/api/run", json={"action": "schedule_on", "at": "09:15"}).status_code == 200
+    assert c.post("/api/run", json={"action": "schedule_off"}).status_code == 200
+    assert runners[me["id"]].started == [
+        ["schedule", "--at", "09:15", "--email", "asha@example.com"],
+        ["schedule", "--off", "--email", "asha@example.com"],
+    ]
+    assert c.post("/api/run", json={"action": "schedule_on", "at": "25:99"}).status_code == 422

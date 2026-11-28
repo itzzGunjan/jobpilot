@@ -27,8 +27,9 @@ async function api(path, options = {}) {
     body: isForm ? options.body : options.body ? JSON.stringify(options.body) : undefined,
   });
   if (response.status === 401) {
+    // Signed out (or the session expired): go to the sign-in page and stop here quietly.
     location.href = "/login";
-    throw new Error("Please sign in.");
+    return new Promise(() => {});
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -236,7 +237,9 @@ async function run(body) {
   }
   logFrom = 0;
   $("#log").textContent = "";
-  if (!body.key && location.hash.slice(1) !== "overview") location.hash = "overview";
+  // Searching and applying jump to the log; single-job actions and logins stay on this page.
+  const staysHere = body.key || ["login", "schedule_on", "schedule_off"].includes(body.action);
+  if (!staysHere && location.hash.slice(1) !== "overview") location.hash = "overview";
   poll();
 }
 
@@ -422,6 +425,23 @@ $("#profile-form").addEventListener("submit", async (event) => {
   } catch (error) {
     $("#saved").textContent = `Not saved: ${error.message}`;
   }
+});
+
+document.querySelectorAll("[data-login]").forEach((button) => {
+  button.addEventListener("click", () => {
+    run({ action: "login", site: button.dataset.login });
+    flash(`A Chrome window is opening. Log in to ${button.textContent.replace("Log in to ", "")} there, then close it.`);
+  });
+});
+
+$("#schedule-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  run({ action: "schedule_on", at: $("#schedule-at").value });
+  flash(`Turning on the daily run at ${$("#schedule-at").value}. The result appears in the activity log.`);
+});
+$("#schedule-off").addEventListener("click", () => {
+  run({ action: "schedule_off" });
+  flash("Turning off the daily run.");
 });
 
 $("#resume-input").addEventListener("change", async (event) => {

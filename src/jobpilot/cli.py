@@ -16,7 +16,9 @@ Top-tier companies (profile.yaml: ask_first) are never applied to without asking
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import plistlib
 import shutil
 import subprocess
@@ -30,7 +32,7 @@ from rich.table import Table
 
 from jobpilot import applier, forms
 from jobpilot.browser import chrome, page_of, pause, snapshot
-from jobpilot.config import DATA, PROFILE_PATH, ROOT, Profile, load
+from jobpilot.config import DATA, HOME, PROFILE_PATH, ROOT, Profile, load
 from jobpilot.db import Tracker
 from jobpilot.match import Job, is_top_tier, my_skills, score
 from jobpilot.sources import ats, bigtech, glassdoor, linkedin, naukri
@@ -82,19 +84,42 @@ def check() -> None:
 
 
 @app.command()
-def login(site: str = typer.Argument("naukri", help="naukri | glassdoor | indeed")) -> None:
-    """Open Chrome so you can log in once. jobpilot remembers the login."""
+def login(
+    site: str = typer.Argument("naukri", help="naukri | glassdoor | indeed"),
+    wait_minutes: int = typer.Option(10, help="without a terminal: how long to wait for you"),
+) -> None:
+    """Open Chrome so you can log in once. jobpilot remembers the login.
+
+    From a terminal you press Enter when done. From the web app (no terminal) jobpilot
+    notices the login by itself, or when you close the Chrome window."""
     if site not in LOGIN_URLS:
         raise typer.BadParameter(f"site must be one of {', '.join(LOGIN_URLS)}")
     with chrome(visible=True) as ctx:
         page = page_of(ctx)
         page.goto(LOGIN_URLS[site])
-        console.print(f"Log in to [bold]{site}[/] in the Chrome window (OTP or captcha is fine).")
-        input("When you're logged in, press Enter here... ")
-        if site == "naukri":
-            ok = naukri.is_logged_in(page)
-            console.print("[green]Logged in to Naukri." if ok else
-                          "[red]Naukri still shows you as logged out. Try again.")
+        console.print(f"Log in to {site} in the Chrome window that just opened "
+                      "(OTP or captcha is fine).")
+        if sys.stdin.isatty():
+            input("When you're logged in, press Enter here... ")
+        else:
+            console.print("Waiting for you to log in. Close the Chrome window when you're done.")
+            _wait_for_login(page, site, wait_minutes)
+    if site == "naukri":  # check with a fresh browser: the window may have been closed
+        with chrome(visible=False) as ctx:
+            ok = naukri.is_logged_in(page_of(ctx))
+        console.print("Logged in to Naukri. jobpilot will remember it." if ok else
+                      "Naukri still shows you as logged out. Try again.")
+    else:
+        console.print(f"Saved. jobpilot will reuse your {site} login.")
+
+
+def _wait_for_login(page, site: str, minutes: int) -> None:
+    """Return when the site shows a logged-in page, the window is closed, or time is up."""
+    logged_in_url = {"naukri": "/mnjuser/", "glassdoor": "/member/", "indeed": "/myjobs"}[site]
+    for _ in range(minutes * 30):
+        if page.is_closed() or logged_in_url in page.url:
+            return
+        page.wait_for_timeout(2000)
 
 
 @app.command()
@@ -304,7 +329,7 @@ def _notify_waiting(tracker: Tracker) -> None:
         return
     msg = f"{waiting} top-tier job(s) are waiting for your OK: run jobpilot review"
     console.print(f"[magenta]{msg}")
-    if not sys.stdin.isatty():  # a desktop notification for the daily schedule
+    if not sys.stdin.isatty() and sys.platform == "darwin":  # desktop notification on a Mac
         subprocess.run(["osascript", "-e", f'display notification "{msg}" with title "jobpilot"'],
                        capture_output=True)
 
@@ -438,11 +463,9 @@ def _wait_submitted(page, detail: str, minutes: int = 20) -> tuple[str, str]:
 def load_env_file(path: Path) -> None:
     """Read KEY=value lines from .env (git-ignored) into the environment, without
     overriding anything already set. Keeps Google keys out of the code and off GitHub."""
-    import os
-
     if not path.exists():
         return
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -456,7 +479,6 @@ def ui(port: int = 8765, open_: bool = typer.Option(True, "--open/--no-open"),
     """The web app: sign in, then your dashboard, jobs, approvals and profile.
 
     Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (see the README)."""
-    import os
     import threading
 
     import uvicorn
@@ -509,41 +531,94 @@ def report(min_score: int = typer.Option(None), open_: bool = typer.Option(True,
         webbrowser.open(path.as_uri())
 
 
+def _home_for(email: str) -> Path:
+    """The workspace folder of a web-app account."""
+    from jobpilot.accounts import Accounts
+
+    user = Accounts(ROOT / "data" / "accounts.db", ROOT / "data" / "users").by_email(email)
+    if not user:
+        console.print(f"[red]No jobpilot account with the email {email}.")
+        raise typer.Exit(1)
+    return user.home
+
+
 @app.command()
-def run(limit: int = typer.Option(None)) -> None:
+def run(limit: int = typer.Option(None),
+        email: str = typer.Option(None, help="run for this web-app account")) -> None:
     """Search Naukri and apply to the best new matches (used by the daily schedule)."""
+    if email:
+        # Run again as that account: their profile, jobs and browser login.
+        home = _home_for(email)
+        args = [sys.executable, "-m", "jobpilot.cli", "run"] + (["--limit", str(limit)] if limit else [])
+        raise typer.Exit(subprocess.call(args, env={**os.environ, "JOBPILOT_HOME": str(home)}))
     search(sources="naukri", show=False)
     apply(source="naukri", limit=limit, dry_run=False, auto_submit=False, min_score=None, show=False)
 
 
-PLIST = Path.home() / "Library/LaunchAgents/com.jobpilot.daily.plist"
+def _schedule_id(home: Path) -> str:
+    """A stable name per workspace, so each person has their own daily task."""
+    return "jobpilot-" + hashlib.sha1(str(home.resolve()).encode()).hexdigest()[:8]
 
 
 @app.command()
 def schedule(at: str = typer.Option("10:30", help="HH:MM, every day"),
-             off: bool = typer.Option(False, help="remove the schedule")) -> None:
-    """Run `jobpilot run` every day at a fixed time (macOS launchd)."""
-    if off:
-        subprocess.run(["launchctl", "unload", str(PLIST)], capture_output=True)
-        PLIST.unlink(missing_ok=True)
-        console.print("Daily schedule removed.")
+             off: bool = typer.Option(False, help="turn the daily run off"),
+             email: str = typer.Option(None, help="schedule a web-app account")) -> None:
+    """Search and apply on Naukri every day at a fixed time.
+
+    Uses Task Scheduler on Windows and launchd on macOS; prints a cron line on Linux."""
+    try:
+        hour, minute = (int(x) for x in at.split(":"))
+        assert 0 <= hour < 24 and 0 <= minute < 60
+    except (ValueError, AssertionError):
+        console.print("[red]Use a time like 10:30 or 21:05.")
+        raise typer.Exit(1) from None
+    home = _home_for(email) if email else HOME
+    name = _schedule_id(home)
+    run_args = ["run"] + (["--email", email] if email else [])
+    log = home / "data" / "daily.log"
+
+    if sys.platform == "win32":
+        if off:
+            subprocess.run(["schtasks", "/Delete", "/F", "/TN", name], capture_output=True)
+            console.print("Daily run turned off.")
+            return
+        exe = Path(sys.executable).with_name("jobpilot.exe")
+        task = f'"{exe}" ' + " ".join(run_args)
+        subprocess.run(["schtasks", "/Create", "/F", "/SC", "DAILY", "/TN", name, "/TR", task,
+                        "/ST", f"{hour:02d}:{minute:02d}"], check=True, capture_output=True)
+        console.print(f"Daily run turned on: every day at {hour:02d}:{minute:02d}. The computer must "
+                      "be on and you must be signed in to Windows. Check it in Task Scheduler "
+                      f"under the name {name}.")
         return
-    hour, minute = (int(x) for x in at.split(":"))
+
+    if sys.platform != "darwin":
+        exe = Path(sys.executable).with_name("jobpilot")
+        console.print("On Linux, run `crontab -e` and add this line:\n"
+                      f"{minute} {hour} * * * {exe} {' '.join(run_args)} >> {log} 2>&1")
+        return
+
+    plist = Path.home() / "Library" / "LaunchAgents" / f"com.{name}.plist"
+    if off:
+        subprocess.run(["launchctl", "unload", str(plist)], capture_output=True)
+        plist.unlink(missing_ok=True)
+        console.print("Daily run turned off.")
+        return
     exe = Path(sys.executable).with_name("jobpilot")
-    DATA.mkdir(exist_ok=True)
-    PLIST.parent.mkdir(parents=True, exist_ok=True)
-    PLIST.write_bytes(plistlib.dumps({
-        "Label": "com.jobpilot.daily",
-        "ProgramArguments": [str(exe), "run"],
+    log.parent.mkdir(parents=True, exist_ok=True)
+    plist.parent.mkdir(parents=True, exist_ok=True)
+    plist.write_bytes(plistlib.dumps({
+        "Label": f"com.{name}",
+        "ProgramArguments": [str(exe), *run_args],
         "WorkingDirectory": str(ROOT),
         "StartCalendarInterval": {"Hour": hour, "Minute": minute},
-        "StandardOutPath": str(DATA / "daily.log"),
-        "StandardErrorPath": str(DATA / "daily.log"),
+        "StandardOutPath": str(log),
+        "StandardErrorPath": str(log),
     }))
-    subprocess.run(["launchctl", "unload", str(PLIST)], capture_output=True)
-    subprocess.run(["launchctl", "load", str(PLIST)], check=True)
-    console.print(f"jobpilot will search and apply every day at {at} (log: data/daily.log). "
-                  "The Mac must be on and logged in. Turn off with `jobpilot schedule --off`.")
+    subprocess.run(["launchctl", "unload", str(plist)], capture_output=True)
+    subprocess.run(["launchctl", "load", str(plist)], check=True, capture_output=True)
+    console.print(f"Daily run turned on: every day at {hour:02d}:{minute:02d}. The Mac must be on "
+                  f"(the lid can be closed if it's plugged in). Log: {log}")
 
 
 if __name__ == "__main__":

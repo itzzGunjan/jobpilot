@@ -81,3 +81,66 @@ def test_env_file_is_read_without_overriding(tmp_path, monkeypatch):
     assert os.environ["GOOGLE_CLIENT_ID"] == "abc.apps.googleusercontent.com"
     assert os.environ["JOBPILOT_TEST_X"] == "quoted"
     assert os.environ["EXISTING"] == "old"
+
+
+def test_wait_for_login_stops_on_logged_in_page_or_closed_window():
+    from jobpilot.cli import _wait_for_login
+
+    class FakePage:
+        def __init__(self, urls, closed_after=None):
+            self.urls, self.n, self.closed_after = urls, 0, closed_after
+
+        @property
+        def url(self):
+            return self.urls[min(self.n, len(self.urls) - 1)]
+
+        def is_closed(self):
+            return self.closed_after is not None and self.n >= self.closed_after
+
+        def wait_for_timeout(self, ms):
+            self.n += 1
+
+    page = FakePage(["https://www.naukri.com/nlogin/login"] * 3 + ["https://www.naukri.com/mnjuser/homepage"])
+    _wait_for_login(page, "naukri", 1)
+    assert page.n == 3  # stopped as soon as the logged-in page appeared
+    page = FakePage(["https://www.glassdoor.co.in/profile/login_input.htm"], closed_after=2)
+    _wait_for_login(page, "glassdoor", 1)
+    assert page.n == 2  # stopped when the window was closed
+
+
+def test_schedule_creates_one_task_per_account(tmp_path, monkeypatch):
+    import plistlib
+    import subprocess as sp
+
+    from typer.testing import CliRunner
+
+    from jobpilot import cli
+    from jobpilot.accounts import Accounts
+
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    accounts = Accounts(tmp_path / "data" / "accounts.db", tmp_path / "data" / "users")
+    a = accounts.sign_up("a@example.com", "A", "password-a")
+    b = accounts.sign_up("b@example.com", "B", "password-b")
+    calls = []
+    monkeypatch.setattr(sp, "run", lambda args, **kw: calls.append(args))
+    monkeypatch.setattr(cli.Path, "home", staticmethod(lambda: tmp_path / "home"))
+
+    runner = CliRunner()
+    monkeypatch.setattr(cli.sys, "platform", "darwin")
+    assert runner.invoke(cli.app, ["schedule", "--at", "9:05", "--email", "a@example.com"]).exit_code == 0
+    assert runner.invoke(cli.app, ["schedule", "--at", "21:00", "--email", "b@example.com"]).exit_code == 0
+    plists = sorted((tmp_path / "home" / "Library" / "LaunchAgents").glob("*.plist"))
+    assert len(plists) == 2  # one per person, they don't overwrite each other
+    first = plistlib.loads(plists[0].read_bytes())
+    assert first["ProgramArguments"][1:3] == ["run", "--email"]
+    assert {plistlib.loads(p.read_bytes())["StartCalendarInterval"]["Hour"] for p in plists} == {9, 21}
+
+    monkeypatch.setattr(cli.sys, "platform", "win32")
+    calls.clear()
+    assert runner.invoke(cli.app, ["schedule", "--at", "10:30", "--email", "a@example.com"]).exit_code == 0
+    assert calls[0][:2] == ["schtasks", "/Create"] and "10:30" in calls[0]
+    assert calls[0][calls[0].index("/TN") + 1] == cli._schedule_id(a.home) != cli._schedule_id(b.home)
+
+    bad = runner.invoke(cli.app, ["schedule", "--at", "7pm"])
+    assert bad.exit_code == 1 and "10:30" in bad.output
+    assert runner.invoke(cli.app, ["schedule", "--email", "nobody@example.com"]).exit_code == 1

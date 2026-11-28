@@ -4,6 +4,7 @@ like a person using the site. It never solves captchas or hides that it's automa
 
 from __future__ import annotations
 
+import contextlib
 import random
 import time
 from collections.abc import Iterator
@@ -36,7 +37,8 @@ def chrome(visible: bool = True) -> Iterator[BrowserContext]:
         try:
             yield ctx
         finally:
-            ctx.close()
+            with contextlib.suppress(Exception):  # you may have closed the window yourself
+                ctx.close()
 
 
 def page_of(ctx: BrowserContext) -> Page:
@@ -54,7 +56,7 @@ def snapshot(page: Page, name: str) -> Path:
     stem = DEBUG_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}-{name}"
     try:
         page.screenshot(path=f"{stem}.png", full_page=True)
-        Path(f"{stem}.html").write_text(page.content())
+        Path(f"{stem}.html").write_text(page.content(), encoding="utf-8")
     except Exception:
         pass
     return stem

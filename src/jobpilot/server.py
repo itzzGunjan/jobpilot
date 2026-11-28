@@ -61,10 +61,11 @@ class Runner:
                 raise RuntimeError(f"busy: {self.task}")
             self.lines, self.task, self.exit_code = [], label, None
             env = {**os.environ, "PYTHONUNBUFFERED": "1", "NO_COLOR": "1", "COLUMNS": "120",
-                   "TERM": "dumb", **self.extra_env}
+                   "TERM": "dumb", "PYTHONIOENCODING": "utf-8", **self.extra_env}
             self.proc = subprocess.Popen(
                 [*self.command, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, text=True, env=env, bufsize=1,
+                stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                env=env, bufsize=1,
             )
         threading.Thread(target=self._read, daemon=True).start()
 
@@ -84,7 +85,10 @@ class Runner:
 
 
 class RunRequest(BaseModel):
-    action: Literal["search", "apply", "dry_run", "apply_job", "open_job"]
+    action: Literal["search", "apply", "dry_run", "apply_job", "open_job", "login",
+                    "schedule_on", "schedule_off"]
+    site: Literal["naukri", "glassdoor", "indeed"] = "naukri"  # for login
+    at: str = Field("10:30", pattern=r"^([01]?\d|2[0-3]):[0-5]\d$")  # for schedule_on
     sources: list[str] = Field(default_factory=lambda: ["naukri", "linkedin", "bigtech", "companies"])
     limit: int = Field(10, ge=1, le=45)
     key: str | None = None  # for apply_job / open_job
@@ -166,14 +170,14 @@ def session_secret(data_dir: Path) -> str:
     path = data_dir / "secret.key"
     if not path.exists():
         data_dir.mkdir(parents=True, exist_ok=True)
-        path.write_text(secrets.token_hex(32))
+        path.write_text(secrets.token_hex(32), encoding="utf-8")
         path.chmod(0o600)
-    return path.read_text().strip()
+    return path.read_text(encoding="utf-8").strip()
 
 
 def new_profile(user: User, body: Onboarding) -> str:
     """A complete profile.yaml for a new account, from the example plus their answers."""
-    data = yaml.safe_load((ROOT / "profile.example.yaml").read_text())
+    data = yaml.safe_load((ROOT / "profile.example.yaml").read_text(encoding="utf-8"))
     first, _, last = body.name.strip().partition(" ")
     data.update(
         name=body.name.strip(), first_name=first, last_name=last or first, email=user.email,
@@ -346,7 +350,7 @@ def create_app(
 
     @app.post("/api/onboarding", dependencies=[Depends(writable)])
     def onboarding(body: Onboarding, user: User = Depends(current_user)) -> dict:
-        user.profile_path.write_text(new_profile(user, body))
+        user.profile_path.write_text(new_profile(user, body), encoding="utf-8")
         load(user.profile_path)  # must be a valid profile
         return {"ok": True}
 
@@ -357,9 +361,9 @@ def create_app(
             raise HTTPException(400, "Please upload your resume as a PDF under 10 MB.")
         (user.home / "resume.pdf").write_bytes(content)
         if user.onboarded:  # point the profile at the uploaded file
-            text = set_yaml_scalar(user.profile_path.read_text(), "resume_pdf",
+            text = set_yaml_scalar(user.profile_path.read_text(encoding="utf-8"), "resume_pdf",
                                    str(user.home / "resume.pdf"))
-            user.profile_path.write_text(text)
+            user.profile_path.write_text(text, encoding="utf-8")
         return {"ok": True, "bytes": len(content)}
 
     # -- this person's jobs ------------------------------------------------------
@@ -421,6 +425,16 @@ def create_app(
         if body.action == "search":
             args = ["search", "--sources", ",".join(body.sources)]
             label = "Searching " + ", ".join(body.sources)
+        elif body.action == "schedule_on":
+            args = ["schedule", "--at", body.at, "--email", user.email]
+            label = f"Turning on the daily run at {body.at}"
+        elif body.action == "schedule_off":
+            args = ["schedule", "--off", "--email", user.email]
+            label = "Turning off the daily run"
+        elif body.action == "login":
+            # Opens Chrome with this person's own saved browser profile.
+            args = ["login", body.site]
+            label = f"Logging in to {body.site.capitalize()}"
         elif body.action in ("apply", "dry_run"):
             args = ["apply", "--limit", str(body.limit), "--no-show"]
             if body.action == "dry_run":
@@ -468,18 +482,18 @@ def create_app(
 
     @app.post("/api/profile", dependencies=[Depends(writable)])
     def update_profile(body: ProfileUpdate, user: User = Depends(onboarded_user)) -> dict:
-        text = user.profile_path.read_text()
+        text = user.profile_path.read_text(encoding="utf-8")
         for field, value in body.model_dump(exclude_unset=True).items():
             if value is None and field in ("experience_years", "min_score", "max_per_run"):
                 continue  # these always need a value; blank means "leave as is"
             text = set_yaml_scalar(text, field, value, PROFILE_KEYS[field])
         load_check = user.profile_path.with_suffix(".check.yaml")
-        load_check.write_text(text)
+        load_check.write_text(text, encoding="utf-8")
         try:
             load(load_check)  # validate before replacing the real file
         finally:
             load_check.unlink(missing_ok=True)
-        user.profile_path.write_text(text)
+        user.profile_path.write_text(text, encoding="utf-8")
         return profile(user)
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR), name="assets")
