@@ -9,9 +9,10 @@ captcha included) and jobpilot works like you would, at a polite pace. It never 
 captchas or hides that it is automated, and it **always asks you before applying to
 top-tier companies** like Google, Meta, Amazon or Microsoft.
 
-**Live demo:** a read-only version with sample data runs at
-**(link coming after the first deploy)**. Click *Explore the live demo* to look around.
-Applying is switched off there, because jobpilot applies from your own computer.
+**Live demo: [jobpilot-demo-sxwm.onrender.com](https://jobpilot-demo-sxwm.onrender.com)**
+is a read-only version with sample data. Click *Explore the live demo* to look around.
+Applying is switched off there, because jobpilot applies from your own computer. It runs
+on Render's free plan, so the first visit after a quiet spell takes about a minute to wake up.
 
 ---
 
