@@ -1,0 +1,13 @@
+# Render Blueprint: deploys the read-only public demo for free.
+# render.com -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: jobpilot-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: JOBPILOT_DEMO
+        value: "1"
+      - key: JOBPILOT_SECRET
+        generateValue: true

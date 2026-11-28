@@ -8,6 +8,17 @@ It uses your own Google Chrome with a saved login, so you log in once by hand (O
 captcha included) and jobpilot works like you would, at a polite pace. It never solves
 captchas or hides that it is automated.
 
+## Live demo
+
+A read-only demo with sample data runs at **(link coming after the first deploy)**. Click
+"Explore the live demo" to look around. Applying is switched off there, because jobpilot
+applies from your own computer.
+
+Deploy your own (free): on [render.com](https://render.com) choose **New → Blueprint**, then
+pick this repository. `render.yaml` builds the `Dockerfile` and starts the demo
+(`JOBPILOT_DEMO=1`). Free instances sleep when idle, so the first visit can take about a
+minute.
+
 ## What it does on each site
 
 | Site | Finds jobs | Applies |
@@ -132,6 +143,6 @@ Searching and applying run as the normal `jobpilot` command in the background, o
 ## Tests
 
 ```bash
-uv run pytest   # 64 tests: matching, answers, tracker, and the apply flows run in
+uv run pytest   # 69 tests: matching, answers, tracker, and the apply flows run in
                 # headless Chrome against fake Naukri-chatbot and Greenhouse-style pages
 ```
