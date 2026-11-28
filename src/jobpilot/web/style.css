@@ -899,6 +899,34 @@ select:focus {
 .divider::before,
 .divider::after { content: ""; height: 1px; background: var(--line); }
 
+/* ---------------------------------------------------------------- demo */
+.demo-banner { background: var(--espresso); color: #f6e9d6; font-size: 13.5px; }
+.demo-banner__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 10px;
+}
+.demo-banner a { color: #f3c79c; font-weight: 600; text-decoration: none; }
+.demo-entry { display: grid; gap: var(--s-4); }
+.demo-entry h2 { margin-top: -6px; }
+.flash {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  max-width: min(560px, calc(100% - 32px));
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--espresso);
+  color: #f6e9d6;
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+  transform: translateX(-50%);
+}
+
 /* ---------------------------------------------------------------- responsive */
 @media (max-width: 1020px) {
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }

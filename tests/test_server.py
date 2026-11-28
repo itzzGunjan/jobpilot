@@ -125,7 +125,7 @@ GOOGLE = {"client_id": "cid", "client_secret": "secret", "redirect_uri": "http:/
 def test_google_sign_in_creates_then_reuses_account(app_factory):
     app, _ = app_factory(google=GOOGLE, http=httpx.Client(transport=google_transport()))
     c = client_for(app)
-    assert c.get("/auth/config").json() == {"google": True}
+    assert c.get("/auth/config").json() == {"google": True, "demo": False}
     start = c.get("/auth/google")
     query = parse_qs(urlparse(start.headers["location"]).query)
     assert query["client_id"] == ["cid"] and query["scope"] == ["openid email profile"]
@@ -164,7 +164,7 @@ def test_google_links_to_existing_email_account(app_factory):
 
 def test_google_off_without_credentials(app_factory):
     c = client_for(app_factory()[0])
-    assert c.get("/auth/config").json() == {"google": False}
+    assert c.get("/auth/config").json() == {"google": False, "demo": False}
     assert "google_not_configured" in c.get("/auth/google").headers["location"]
 
 

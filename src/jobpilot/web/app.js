@@ -230,13 +230,22 @@ async function run(body) {
   try {
     await api("/api/run", { method: "POST", body });
   } catch (error) {
-    setRunState(error.message.startsWith("busy") ? `still busy: ${error.message.slice(6)}` : error.message, true);
+    if (error.message.startsWith("busy")) setRunState(`still busy: ${error.message.slice(6)}`, true);
+    else flash(error.message);
     return;
   }
   logFrom = 0;
   $("#log").textContent = "";
   if (!body.key && location.hash.slice(1) !== "overview") location.hash = "overview";
   poll();
+}
+
+function flash(message) {
+  const box = $("#flash");
+  box.textContent = message;
+  box.hidden = false;
+  clearTimeout(flash.timer);
+  flash.timer = setTimeout(() => (box.hidden = true), 6000);
 }
 
 function setRunState(text, busy) {
@@ -323,8 +332,12 @@ document.addEventListener("click", async (event) => {
   if (!button) return;
   const { act, key } = button.dataset;
   if (act === "applied" || act === "skipped") {
-    await api(`/api/jobs/${encodeURIComponent(key)}/status`, { method: "POST", body: { status: act } });
-    button.closest(".job").remove();
+    try {
+      await api(`/api/jobs/${encodeURIComponent(key)}/status`, { method: "POST", body: { status: act } });
+      button.closest(".job").remove();
+    } catch (error) {
+      flash(error.message);
+    }
     return;
   }
   button.disabled = true;
@@ -430,6 +443,7 @@ $("#resume-input").addEventListener("change", async (event) => {
 (async function start() {
   me = await api("/api/me");
   renderUser();
+  if (me.demo) $("#demo-banner").hidden = false;
   if (!me.onboarded) {
     showOnboarding();
     return;

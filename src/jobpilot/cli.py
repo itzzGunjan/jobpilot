@@ -464,7 +464,10 @@ def ui(port: int = 8765, open_: bool = typer.Option(True, "--open/--no-open"),
     from jobpilot.server import create_app
 
     load_env_file(ROOT / ".env")
-    url = os.environ.get("JOBPILOT_URL", f"http://localhost:{port}")
+    port = int(os.environ.get("PORT", port))  # hosting platforms tell us which port to use
+    url = (os.environ.get("JOBPILOT_URL") or os.environ.get("RENDER_EXTERNAL_URL")
+           or f"http://localhost:{port}")
+    demo = os.environ.get("JOBPILOT_DEMO") == "1"
     google = None
     if os.environ.get("GOOGLE_CLIENT_ID") and os.environ.get("GOOGLE_CLIENT_SECRET"):
         google = {"client_id": os.environ["GOOGLE_CLIENT_ID"],
@@ -479,12 +482,18 @@ def ui(port: int = 8765, open_: bool = typer.Option(True, "--open/--no-open"),
         except Exception:
             owner = None
     console.print(f"jobpilot is running at [bold]{url}[/]  (Ctrl+C to stop)")
-    console.print("Google sign-in: " + ("on" if google else
-                  "off (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to turn it on)"))
+    if demo:
+        console.print("Public demo mode: read-only sample data, no sign-ups.")
+        owner = None
+    else:
+        console.print("Google sign-in: " + ("on" if google else
+                      "off (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to turn it on)"))
     if open_:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
-    uvicorn.run(create_app(owner=owner, google=google, secure_cookies=url.startswith("https")),
-                host=host, port=port, log_level="warning")
+    uvicorn.run(create_app(owner=owner, google=google, secure_cookies=url.startswith("https"),
+                           demo=demo),
+                host=host, port=port, log_level="warning", proxy_headers=True,
+                forwarded_allow_ips="*")
 
 
 @app.command()

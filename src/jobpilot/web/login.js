@@ -86,8 +86,19 @@ $("#auth-form").addEventListener("submit", async (event) => {
   }
 });
 
-// Google availability and errors coming back from the Google flow.
-fetch("/auth/config").then((r) => r.json()).then(({ google }) => {
+// Google availability, demo mode, and errors coming back from the Google flow.
+fetch("/auth/config").then((r) => r.json()).then(({ google, demo }) => {
+  if (demo) {
+    $("#auth-normal").hidden = true;
+    $("#demo-box").hidden = false;
+    $("#demo-enter").addEventListener("click", async () => {
+      $("#demo-enter").disabled = true;
+      $("#demo-enter").textContent = "Opening the demo…";
+      await fetch("/auth/demo", { method: "POST" });
+      location.href = "/";
+    });
+    return;
+  }
   if (!google) {
     $("#google").classList.add("is-disabled");
     $("#google").addEventListener("click", (event) => {

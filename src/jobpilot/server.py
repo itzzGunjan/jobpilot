@@ -199,12 +199,20 @@ def create_app(
     google: dict | None = None,
     http: httpx.Client | None = None,
     secure_cookies: bool = False,
+    demo: bool = False,
 ) -> FastAPI:
     """data_dir: holds accounts.db, secret.key and users/<id>/ workspaces.
     owner: (email, folder) of the person who already uses jobpilot from the CLI.
-    google: {"client_id", "client_secret", "redirect_uri"}, or None if not set up."""
+    google: {"client_id", "client_secret", "redirect_uri"}, or None if not set up.
+    demo: public read-only demo (see demo.py): one sample account, no sign-ups, no changes."""
     data_dir = data_dir or ROOT / "data"
     accounts = Accounts(data_dir / "accounts.db", data_dir / "users", owner)
+    demo_user = None
+    if demo:
+        from jobpilot.demo import ensure_demo_account
+
+        demo_user = ensure_demo_account(accounts)
+        google = None
     runners: dict[str, Runner] = {}
     make_runner = runner_factory or (lambda user: Runner(env={"JOBPILOT_HOME": str(user.home)}))
     http = http or httpx.Client(timeout=20)
@@ -227,6 +235,13 @@ def create_app(
             raise HTTPException(409, "Finish setting up your profile first.")
         return user
 
+    def writable() -> None:
+        """Every endpoint that changes something depends on this."""
+        if demo:
+            from jobpilot.demo import READ_ONLY
+
+            raise HTTPException(403, READ_ONLY)
+
     def runner_for(user: User) -> Runner:
         if user.id not in runners:
             runners[user.id] = make_runner(user)
@@ -248,11 +263,23 @@ def create_app(
 
     # -- accounts ----------------------------------------------------------------
 
+    @app.get("/healthz", include_in_schema=False)
+    def healthz() -> dict:
+        return {"ok": True}
+
     @app.get("/auth/config")
     def auth_config() -> dict:
-        return {"google": bool(google)}
+        return {"google": bool(google), "demo": demo}
 
-    @app.post("/auth/signup")
+    @app.post("/auth/demo")
+    def demo_login(request: Request) -> dict:
+        if not demo_user:
+            raise HTTPException(404, "There is no demo on this server.")
+        request.session.clear()
+        request.session["uid"] = demo_user.id
+        return {"ok": True}
+
+    @app.post("/auth/signup", dependencies=[Depends(writable)])
     def signup(body: Credentials, request: Request) -> dict:
         try:
             user = accounts.sign_up(body.email, body.name, body.password)
@@ -262,7 +289,7 @@ def create_app(
         request.session["uid"] = user.id
         return {"ok": True}
 
-    @app.post("/auth/login")
+    @app.post("/auth/login", dependencies=[Depends(writable)])
     def login(body: Credentials, request: Request) -> dict:
         try:
             user = accounts.sign_in(body.email, body.password)
@@ -315,15 +342,15 @@ def create_app(
     @app.get("/api/me")
     def me(user: User = Depends(current_user)) -> dict:
         return {"id": user.id, "email": user.email, "name": user.name,
-                "picture": user.picture, "onboarded": user.onboarded}
+                "picture": user.picture, "onboarded": user.onboarded, "demo": demo}
 
-    @app.post("/api/onboarding")
+    @app.post("/api/onboarding", dependencies=[Depends(writable)])
     def onboarding(body: Onboarding, user: User = Depends(current_user)) -> dict:
         user.profile_path.write_text(new_profile(user, body))
         load(user.profile_path)  # must be a valid profile
         return {"ok": True}
 
-    @app.post("/api/resume")
+    @app.post("/api/resume", dependencies=[Depends(writable)])
     async def upload_resume(file: UploadFile, user: User = Depends(current_user)) -> dict:
         content = await file.read()
         if not content.startswith(b"%PDF") or len(content) > 10 * 1024 * 1024:
@@ -381,7 +408,7 @@ def create_app(
                 break
         return {"jobs": rows}
 
-    @app.post("/api/jobs/{key:path}/status")
+    @app.post("/api/jobs/{key:path}/status", dependencies=[Depends(writable)])
     def set_status(key: str, body: StatusRequest, user: User = Depends(onboarded_user)) -> dict:
         t = Tracker(user.db_path)
         if not t.conn.execute("SELECT 1 FROM jobs WHERE key=?", (key,)).fetchone():
@@ -389,7 +416,7 @@ def create_app(
         t.record(key, body.status, "marked in the web interface")
         return {"ok": True}
 
-    @app.post("/api/run")
+    @app.post("/api/run", dependencies=[Depends(writable)])
     def run(body: RunRequest, user: User = Depends(onboarded_user)) -> dict:
         if body.action == "search":
             args = ["search", "--sources", ",".join(body.sources)]
@@ -418,7 +445,7 @@ def create_app(
     def run_state(since: int = 0, user: User = Depends(current_user)) -> dict:
         return runner_for(user).state(since)
 
-    @app.post("/api/run/stop")
+    @app.post("/api/run/stop", dependencies=[Depends(writable)])
     def run_stop(user: User = Depends(current_user)) -> dict:
         runner = runner_for(user)
         runner.stop()
@@ -439,7 +466,7 @@ def create_app(
             "missing": p.missing_for_apply(),
         }
 
-    @app.post("/api/profile")
+    @app.post("/api/profile", dependencies=[Depends(writable)])
     def update_profile(body: ProfileUpdate, user: User = Depends(onboarded_user)) -> dict:
         text = user.profile_path.read_text()
         for field, value in body.model_dump(exclude_unset=True).items():
