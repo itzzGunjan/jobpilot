@@ -76,7 +76,7 @@ def browser():
 
 def write(tmp_path: Path, name: str, html: str) -> str:
     f = tmp_path / name
-    f.write_text(html)
+    f.write_text(html, encoding="utf-8")
     return f.as_uri()
 
 

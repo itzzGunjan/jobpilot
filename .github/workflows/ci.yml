@@ -1,0 +1,59 @@
+# CI: every push and pull request is linted, tested on Linux, Windows and macOS, and the
+# demo's Docker image is built and smoke-tested. Render deploys the demo only after all
+# of this passes (autoDeployTrigger: checksPass in render.yaml). That is the CD half.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, now pointless run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check src tests
+
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false # see every OS's result, not just the first failure
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+
+  docker:
+    name: Docker image + smoke test
+    needs: [lint, test] # only build what has passed lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t jobpilot-demo .
+      - name: Start the demo and check it answers
+        run: |
+          docker run -d --name demo -e JOBPILOT_DEMO=1 -p 8765:8765 jobpilot-demo
+          for i in $(seq 1 30); do curl -sf localhost:8765/healthz && break; sleep 2; done
+          curl -sf localhost:8765/healthz
+          curl -sf localhost:8765/auth/config | grep -q '"demo":true'
+          curl -sf -c cookies -X POST localhost:8765/auth/demo
+          curl -sf -b cookies localhost:8765/api/summary | grep -q '"total":184'
+      - name: Show the container log if something failed
+        if: failure()
+        run: docker logs demo

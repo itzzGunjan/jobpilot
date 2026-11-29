@@ -5,6 +5,7 @@ services:
     name: jobpilot-demo
     runtime: docker
     plan: free
+    autoDeployTrigger: checksPass # deploy only after GitHub Actions CI passes
     healthCheckPath: /healthz
     envVars:
       - key: JOBPILOT_DEMO

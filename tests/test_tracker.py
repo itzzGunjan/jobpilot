@@ -31,7 +31,7 @@ def test_report(tmp_path):
     t.save_job(*make(1, 80))
     t.save_job(*make(2, 75, apply_type="external"))
     t.record("naukri:1", "applied", "one-click apply")
-    html = report.write(t, tmp_path / "r.html", 60).read_text()
+    html = report.write(t, tmp_path / "r.html", 60).read_text(encoding="utf-8")
     assert "Applied" in html and "Job 1" in html and "Job 2" in html
 
 
@@ -72,7 +72,7 @@ def test_env_file_is_read_without_overriding(tmp_path, monkeypatch):
     from jobpilot.cli import load_env_file
 
     env = tmp_path / ".env"
-    env.write_text("# comment\nGOOGLE_CLIENT_ID=abc.apps.googleusercontent.com\nJOBPILOT_TEST_X='quoted'\nEXISTING=new\n")
+    env.write_text("# comment\nGOOGLE_CLIENT_ID=abc.apps.googleusercontent.com\nJOBPILOT_TEST_X='quoted'\nEXISTING=new\n", encoding="utf-8")
     monkeypatch.setenv("EXISTING", "old")
     monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
     monkeypatch.delenv("JOBPILOT_TEST_X", raising=False)

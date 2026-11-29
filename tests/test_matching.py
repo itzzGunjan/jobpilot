@@ -44,7 +44,7 @@ def test_partial_skills_lower_score(profile, mine):
 
 
 def test_naukri_json_to_job():
-    data = json.loads((FIXTURES / "naukri_search.json").read_text())
+    data = json.loads((FIXTURES / "naukri_search.json").read_text(encoding="utf-8"))
     jobs = {j.company: j for j in map(naukri.to_job, data["jobDetails"])}
     tower = next(j for c, j in jobs.items() if c.startswith("Tower"))
     assert tower.apply_type == "external"

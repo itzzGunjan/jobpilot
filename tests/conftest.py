@@ -11,7 +11,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 @pytest.fixture
 def profile(tmp_path) -> Profile:
-    data = yaml.safe_load((ROOT / "profile.example.yaml").read_text())
+    data = yaml.safe_load((ROOT / "profile.example.yaml").read_text(encoding="utf-8"))
     resume = tmp_path / "resume.pdf"
     resume.write_bytes(b"%PDF-1.4 test")
     data.update(
