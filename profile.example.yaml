@@ -16,6 +16,7 @@ resume_pdf: /path/to/resume.pdf
 current_company: ""
 current_title: ""
 experience_years: 1          # total professional experience, e.g. 0.5 or 2
+experience_months: null      # or in months, e.g. 7; when set, it wins over years
 highest_qualification: B.Tech
 degree: B.Tech in Computer Science
 college: ""

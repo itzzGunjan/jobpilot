@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 ROOT = Path(__file__).resolve().parents[2]
 # Whose files to use. The CLI uses the project folder; the web app runs each signed-in
@@ -71,7 +71,8 @@ class Profile(BaseModel):
     resume_pdf: Path
     current_company: str = ""
     current_title: str = ""
-    experience_years: float
+    experience_years: float = 0
+    experience_months: int | None = None  # if set, it wins: 7 means 7 months (0.58 years)
     highest_qualification: str = ""
     degree: str = ""
     college: str = ""
@@ -90,6 +91,27 @@ class Profile(BaseModel):
     answers: list[Answer] = []
     companies: list[Company] = []
     ask_first: list[str] = Field(default_factory=lambda: list(ASK_FIRST))
+
+    @model_validator(mode="before")
+    @classmethod
+    def _experience(cls, data):
+        """Keep years and months in step. Months are exact, so they win when given."""
+        if isinstance(data, dict):
+            months = data.get("experience_months")
+            if months is not None:
+                data = {**data, "experience_years": round(int(months) / 12, 2)}
+            elif data.get("experience_years") is not None:
+                data = {**data, "experience_months": round(float(data["experience_years"]) * 12)}
+        return data
+
+    @property
+    def experience_text(self) -> str:
+        """'1 year 3 months', '7 months', '2 years'."""
+        years, months = divmod(self.experience_months or 0, 12)
+        parts = [f"{years} year{'s' * (years != 1)}"] if years else []
+        if months or not years:
+            parts.append(f"{months} month{'s' * (months != 1)}")
+        return " ".join(parts)
 
     def missing_for_apply(self) -> list[str]:
         """Details every application form asks for; applying waits until they're filled."""

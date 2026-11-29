@@ -12,7 +12,7 @@ from jobpilot.config import Profile
 
 
 def _years(value: float) -> str:
-    return f"{value:g}"
+    return f"{round(value, 1):g}"  # 7 months -> "0.6"
 
 
 def answer(question: str, profile: Profile, mine: set[str]) -> str | None:
@@ -36,6 +36,13 @@ def answer(question: str, profile: Profile, mine: set[str]) -> str | None:
         return None if p.expected_ctc_lpa is None else _lakhs(p.expected_ctc_lpa, q)
     if re.search(r"current (ctc|salary|compensation|package)|present (ctc|salary)", q):
         return None if p.current_ctc_lpa is None else _lakhs(p.current_ctc_lpa, q)
+    if re.search(r"months? of (total |relevant |work )?experience|experience in months|"
+                 r"how many months", q):
+        asked = skill_vocab.extract(q) | skill_vocab.extract(q, trusted_list=True)
+        asked.discard("llm evaluation")
+        if asked and not (asked & mine):
+            return "0"
+        return str(p.experience_months or 0)
     if re.search(r"(how many|total|overall|number of) years|years of (total |relevant |work )?"
                  r"experience|experience in years|total experience|work experience", q):
         # "Years of experience in X": your total if X is one of your skills, else 0.

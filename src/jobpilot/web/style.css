@@ -963,3 +963,14 @@ select:focus {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Experience as years + months */
+.exp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Fields filled in from the resume: a soft sage tint until the person edits them */
+.is-auto, .input-group:has(.is-auto) { background: #f2f6ee; border-color: var(--sage-2); }
+.input-group .is-auto { background: transparent; }
+.autofill-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #f2f6ee;
+  border: 1px solid var(--sage-2); color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.autofill-note b { color: var(--ink); }
+.autofill-note.is-warn { background: #fff4e5; border-color: var(--terra-2); }

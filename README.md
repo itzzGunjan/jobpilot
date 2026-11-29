@@ -1,5 +1,7 @@
 # jobpilot
 
+[![CI](https://github.com/itzzGunjan/jobpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/itzzGunjan/jobpilot/actions/workflows/ci.yml)
+
 **Finds jobs that match your resume on Naukri, LinkedIn, Glassdoor, big-tech career
 sites and company career pages, and applies to them for you. No AI subscription, no
 paid API: matching and screening answers are plain rules running on your own computer.**
@@ -116,18 +118,28 @@ These steps are the same on Windows and Mac.
 password (at least 8 characters). Or use **Continue with Google** if it has been
 [turned on](#turning-on-continue-with-google).
 
-**2. Set up your profile.** jobpilot asks for:
+**2. Set up your profile.** Start by choosing your resume (PDF). jobpilot reads it on your
+computer and fills in what it finds: name, phone, city, LinkedIn, GitHub, portfolio, work
+experience, degree, college, graduation year and CGPA. Filled boxes are tinted green: check
+them and change anything. Anything it can't read clearly is left empty for you, rather
+than guessed. Then fill the rest:
 
 | Field | Why |
 |---|---|
-| Name, phone, city, LinkedIn, GitHub | Filled into application forms |
-| Experience in years | Skips jobs that ask for far more than you have |
+| Name, phone, city, LinkedIn, GitHub, portfolio | Filled into application forms |
+| Work experience, in years **and months** (e.g. 0 years 7 months) | Skips jobs that ask for far more than you have; answers "years" and "months of experience" questions |
+| Degree, college, graduation year, CGPA | Answers education questions |
 | Current CTC, expected CTC, notice period | The questions almost every employer asks |
 | Roles you want (e.g. `python developer, backend developer`) | What to search for |
 | Places (e.g. `bengaluru, pune, remote`) | Where to search |
 | Your resume (PDF) | jobpilot reads your skills from it and uploads it with applications |
 
-Click **Create my workspace**.
+Click **Create my workspace**. Everything stays editable later on the **Profile** page;
+replacing your resume there offers its details for any empty boxes.
+
+Experience is worked out from the dates under your resume's *Experience* heading
+("May 2026 - Present" counts May to this month), with overlapping jobs counted once.
+Dates under *Projects* or *Education* don't count.
 
 **3. Log in to Naukri, once.** Go to **Profile → Log in to Naukri**. A Chrome window opens.
 Log in there yourself, with OTP if Naukri asks, then **close that Chrome window**.
@@ -369,9 +381,21 @@ instances sleep when idle, so the first visit can take about a minute.
 
 ---
 
+## CI/CD
+
+Every push to `main` and every pull request runs [GitHub Actions](.github/workflows/ci.yml):
+
+1. **Lint:** `ruff check` on the code and tests.
+2. **Tests on Linux, Windows and macOS** (`pytest`), so the Windows guide stays true.
+3. **Docker:** builds the demo image, starts it, and checks that `/healthz`, the demo login
+   and the sample dashboard answer.
+
+**CD:** Render redeploys the public demo **only after all of these pass**
+(`autoDeployTrigger: checksPass` in `render.yaml`). A red build never reaches the live demo.
+
 ## Tests
 
 ```bash
-uv run pytest   # 74 tests: matching, answers, accounts, privacy between users, the demo,
+uv run pytest   # 87 tests: matching, answers, accounts, privacy between users, the demo,
                 # and the apply flows in headless Chrome against fake Naukri and Greenhouse pages
 ```

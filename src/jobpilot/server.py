@@ -33,7 +33,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from jobpilot.accounts import AccountError, Accounts, User
 from jobpilot.config import ROOT, load
 from jobpilot.db import Tracker
-from jobpilot.match import is_top_tier, my_skills
+from jobpilot.match import is_top_tier, my_skills, resume_text
+from jobpilot.resume_parse import parse as parse_resume
 
 WEB_DIR = Path(__file__).parent / "web"
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -99,17 +100,39 @@ class StatusRequest(BaseModel):
 
 
 class ProfileUpdate(BaseModel):
+    name: str | None = Field(None, max_length=100)
+    phone: str | None = Field(None, max_length=40)
+    location: str | None = Field(None, max_length=80)
+    linkedin: str | None = Field(None, max_length=200)
+    github: str | None = Field(None, max_length=200)
+    portfolio: str | None = Field(None, max_length=200)
+    highest_qualification: str | None = Field(None, max_length=60)
+    degree: str | None = Field(None, max_length=150)
+    college: str | None = Field(None, max_length=150)
+    graduation_year: int | None = Field(None, ge=1970, le=2100)
+    cgpa: float | None = Field(None, ge=0, le=10)
     current_ctc_lpa: float | None = None
     expected_ctc_lpa: float | None = None
     notice_period_days: int | None = None
-    experience_years: float | None = None
+    experience_years: float | None = Field(None, ge=0, le=50)
+    experience_months: int | None = Field(None, ge=0, le=600)
     min_score: int | None = Field(None, ge=0, le=100)
     max_per_run: int | None = Field(None, ge=1, le=45)
 
 
 # Editable fields -> their key in profile.yaml (nested keys are written under their section).
-PROFILE_KEYS = {"current_ctc_lpa": None, "expected_ctc_lpa": None, "notice_period_days": None,
-                "experience_years": None, "min_score": "match", "max_per_run": "apply"}
+PROFILE_KEYS = {"name": None, "phone": None, "location": None, "linkedin": None, "github": None,
+                "portfolio": None, "highest_qualification": None, "degree": None, "college": None,
+                "graduation_year": None, "cgpa": None, "current_ctc_lpa": None,
+                "expected_ctc_lpa": None, "notice_period_days": None, "experience_years": None,
+                "experience_months": None, "min_score": "match", "max_per_run": "apply"}
+# These always need a value: blank means "leave as is".
+REQUIRED_FIELDS = ("name", "location", "experience_years", "experience_months", "min_score",
+                   "max_per_run")
+# Details read from a resume that the profile page shows and lets you edit.
+RESUME_FIELDS = ("name", "phone", "location", "linkedin", "github", "portfolio",
+                 "experience_months", "highest_qualification", "degree", "college",
+                 "graduation_year", "cgpa")
 
 
 def set_yaml_scalar(text: str, key: str, value, section: str | None = None) -> str:
@@ -146,7 +169,14 @@ class Onboarding(BaseModel):
     location: str = Field(min_length=1)
     linkedin: str = ""
     github: str = ""
-    experience_years: float = Field(ge=0, le=40)
+    portfolio: str = ""
+    experience_years: float | None = Field(None, ge=0, le=50)
+    experience_months: int | None = Field(None, ge=0, le=600)  # wins over years when given
+    highest_qualification: str = ""
+    degree: str = ""
+    college: str = ""
+    graduation_year: int | None = Field(None, ge=1970, le=2100)
+    cgpa: float | None = Field(None, ge=0, le=10)
     current_ctc_lpa: float | None = None
     expected_ctc_lpa: float | None = None
     notice_period_days: int | None = None
@@ -179,11 +209,17 @@ def new_profile(user: User, body: Onboarding) -> str:
     """A complete profile.yaml for a new account, from the example plus their answers."""
     data = yaml.safe_load((ROOT / "profile.example.yaml").read_text(encoding="utf-8"))
     first, _, last = body.name.strip().partition(" ")
+    months = body.experience_months
+    if months is None:
+        months = round((body.experience_years or 0) * 12)
     data.update(
         name=body.name.strip(), first_name=first, last_name=last or first, email=user.email,
         phone=body.phone, location=body.location, linkedin=body.linkedin, github=body.github,
-        portfolio="", resume_pdf=str(user.home / "resume.pdf"), current_company="",
-        current_title="", experience_years=body.experience_years,
+        portfolio=body.portfolio, resume_pdf=str(user.home / "resume.pdf"), current_company="",
+        current_title="", experience_years=round(months / 12, 2), experience_months=months,
+        highest_qualification=body.highest_qualification or data.get("highest_qualification", ""),
+        degree=body.degree or data.get("degree", ""), college=body.college,
+        graduation_year=body.graduation_year or data.get("graduation_year"), cgpa=body.cgpa,
         current_ctc_lpa=body.current_ctc_lpa, expected_ctc_lpa=body.expected_ctc_lpa,
         notice_period_days=body.notice_period_days,
     )
@@ -364,7 +400,11 @@ def create_app(
             text = set_yaml_scalar(user.profile_path.read_text(encoding="utf-8"), "resume_pdf",
                                    str(user.home / "resume.pdf"))
             user.profile_path.write_text(text, encoding="utf-8")
-        return {"ok": True, "bytes": len(content)}
+        # What the resume says, so the page can fill the form. Nothing is saved from it
+        # until the person checks it and presses Save.
+        found = parse_resume(resume_text(user.home / "resume.pdf"))
+        found.pop("email", None)  # the account's email is the one used
+        return {"ok": True, "bytes": len(content), "found": found}
 
     # -- this person's jobs ------------------------------------------------------
 
@@ -469,11 +509,12 @@ def create_app(
     def profile(user: User = Depends(onboarded_user)) -> dict:
         p = load(user.profile_path)
         return {
-            "name": p.name, "email": p.email, "phone": p.phone, "location": p.location,
+            **{f: getattr(p, f) for f in RESUME_FIELDS}, "email": p.email,
             "resume": str(p.resume_pdf), "resume_uploaded": p.resume_pdf.exists(),
             "current_ctc_lpa": p.current_ctc_lpa,
             "expected_ctc_lpa": p.expected_ctc_lpa, "notice_period_days": p.notice_period_days,
-            "experience_years": p.experience_years, "min_score": p.match.min_score,
+            "experience_years": p.experience_years, "experience_text": p.experience_text,
+            "min_score": p.match.min_score,
             "max_per_run": p.apply.max_per_run, "keywords": p.search.keywords,
             "locations": p.search.locations, "ask_first": p.ask_first,
             "companies": [c.name for c in p.companies], "skills": sorted(my_skills(p)),
@@ -483,10 +524,25 @@ def create_app(
     @app.post("/api/profile", dependencies=[Depends(writable)])
     def update_profile(body: ProfileUpdate, user: User = Depends(onboarded_user)) -> dict:
         text = user.profile_path.read_text(encoding="utf-8")
-        for field, value in body.model_dump(exclude_unset=True).items():
-            if value is None and field in ("experience_years", "min_score", "max_per_run"):
-                continue  # these always need a value; blank means "leave as is"
-            text = set_yaml_scalar(text, field, value, PROFILE_KEYS[field])
+        changes = body.model_dump(exclude_unset=True)
+        for field, value in list(changes.items()):
+            if isinstance(value, str):
+                changes[field] = value = value.strip()
+            if field in REQUIRED_FIELDS and value in (None, ""):
+                del changes[field]  # these always need a value; blank means "leave as is"
+            elif value is None and field in ("phone", "linkedin", "github", "portfolio",
+                                             "highest_qualification", "degree", "college"):
+                changes[field] = ""
+        # Years and months are one fact: months win, and both are written so they agree.
+        if changes.get("experience_months") is not None:
+            changes["experience_years"] = round(changes["experience_months"] / 12, 2)
+        elif changes.get("experience_years") is not None:
+            changes["experience_months"] = round(changes["experience_years"] * 12)
+        if changes.get("name"):
+            first, _, last = changes["name"].partition(" ")
+            changes.update(first_name=first, last_name=last.strip() or first)
+        for field, value in changes.items():
+            text = set_yaml_scalar(text, field, value, PROFILE_KEYS.get(field))
         load_check = user.profile_path.with_suffix(".check.yaml")
         load_check.write_text(text, encoding="utf-8")
         try:

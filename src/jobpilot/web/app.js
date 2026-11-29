@@ -80,10 +80,88 @@ function showOnboarding() {
   if (!form.elements.name.value) form.elements.name.value = me.name;
 }
 
-$("#onboard-form").elements.resume.addEventListener("change", (event) => {
+// Labels for the details a resume can fill in, in form order.
+const FOUND_LABELS = {
+  name: "name", phone: "phone", location: "city", experience_months: "experience",
+  linkedin: "LinkedIn", github: "GitHub", portfolio: "portfolio", degree: "degree",
+  college: "college", graduation_year: "graduation year", cgpa: "CGPA",
+};
+
+const splitMonths = (months) => [Math.floor(months / 12), months % 12];
+const joinMonths = (form) =>
+  Number(form.elements.exp_years.value || 0) * 12 + Number(form.elements.exp_months.value || 0);
+
+// Fill a form from what the resume says. A field the person has typed in is never
+// overwritten; the rest are filled and tinted so they know to check them.
+function fillFromResume(form, found, { onlyEmpty = false } = {}) {
+  const filled = [];
+  const put = (name, value) => {
+    const input = form.elements[name];
+    if (!input || value === undefined || value === null || value === "") return false;
+    if (input.dataset.touched) return false;
+    if (onlyEmpty && input.value !== "" && input.value !== "0") return false;
+    input.value = value;
+    input.classList.add("is-auto");
+    return true;
+  };
+  for (const [field, label] of Object.entries(FOUND_LABELS)) {
+    if (field === "experience_months") {
+      if (found.experience_months === undefined) continue;
+      const [years, months] = splitMonths(found.experience_months);
+      const a = put("exp_years", years);
+      const b = put("exp_months", months);
+      if (a || b) filled.push(label);
+    } else if (put(field, found[field])) {
+      filled.push(label);
+    }
+  }
+  put("highest_qualification", found.highest_qualification);
+  return filled;
+}
+
+function markTouched(form) {
+  form.addEventListener("input", (event) => {
+    event.target.dataset.touched = "1";
+    event.target.classList.remove("is-auto");
+  });
+}
+markTouched($("#onboard-form"));
+
+let resumeUploaded = false;
+
+$("#onboard-form").elements.resume.addEventListener("change", async (event) => {
   const file = event.target.files[0];
+  const note = $("#autofill-note");
   $("#dropzone-title").textContent = file ? file.name : "Choose your resume (PDF)";
   $("#dropzone").classList.toggle("has-file", Boolean(file));
+  resumeUploaded = false;
+  if (!file) return;
+  note.hidden = false;
+  note.classList.remove("is-warn");
+  note.textContent = "Reading your resume…";
+  try {
+    const upload = new FormData();
+    upload.append("file", file);
+    const result = await api("/api/resume", { method: "POST", body: upload });
+    resumeUploaded = true;
+    const form = $("#onboard-form");
+    // The account name is only a placeholder: the resume's name may replace it.
+    if (form.elements.name.value === me.name) delete form.elements.name.dataset.touched;
+    const filled = fillFromResume(form, result.found || {});
+    const missing = Object.entries(FOUND_LABELS)
+      .filter(([field]) => (result.found || {})[field] === undefined)
+      .map(([, label]) => label);
+    const skills = (result.found?.skills || []).length;
+    note.innerHTML = filled.length
+      ? `Filled <b>${filled.length}</b> details from your resume (${esc(filled.join(", "))}) and found <b>${skills}</b> skills. ` +
+        `They're tinted green: check them and change anything. ` +
+        (missing.length ? `Please fill the rest yourself: ${esc(missing.join(", "))}, and the CTC and notice period.` : "Please add your CTC and notice period.")
+      : `Couldn't read details from this PDF (found ${skills} skills). Please fill the form yourself.`;
+    note.classList.toggle("is-warn", !filled.length);
+  } catch (err) {
+    note.textContent = err.message;
+    note.classList.add("is-warn");
+  }
 });
 
 $("#onboard-form").addEventListener("submit", async (event) => {
@@ -104,13 +182,20 @@ $("#onboard-form").addEventListener("submit", async (event) => {
     error.hidden = false;
     return;
   }
+  if (Number(form.elements.exp_months.value || 0) > 11) {
+    error.textContent = "Months should be 0 to 11; put whole years in the years box.";
+    error.hidden = false;
+    return;
+  }
   const submit = $("#onboard-submit");
   submit.disabled = true;
   submit.textContent = "Setting up…";
   try {
-    const upload = new FormData();
-    upload.append("file", resume);
-    await api("/api/resume", { method: "POST", body: upload });
+    if (!resumeUploaded) {
+      const upload = new FormData();
+      upload.append("file", resume);
+      await api("/api/resume", { method: "POST", body: upload });
+    }
     await api("/api/onboarding", {
       method: "POST",
       body: {
@@ -119,7 +204,13 @@ $("#onboard-form").addEventListener("submit", async (event) => {
         location: form.elements.location.value.trim(),
         linkedin: form.elements.linkedin.value.trim(),
         github: form.elements.github.value.trim(),
-        experience_years: Number(form.elements.experience_years.value || 0),
+        portfolio: form.elements.portfolio.value.trim(),
+        experience_months: joinMonths(form),
+        highest_qualification: form.elements.highest_qualification.value.trim(),
+        degree: form.elements.degree.value.trim(),
+        college: form.elements.college.value.trim(),
+        graduation_year: number(form.elements.graduation_year.value),
+        cgpa: number(form.elements.cgpa.value),
         current_ctc_lpa: number(form.elements.current_ctc_lpa.value),
         expected_ctc_lpa: number(form.elements.expected_ctc_lpa.value),
         notice_period_days: number(form.elements.notice_period_days.value),
@@ -381,9 +472,13 @@ async function loadWaiting() {
 // ------------------------------------------------------------------ profile
 
 const PROFILE_FIELDS = [
-  "current_ctc_lpa", "expected_ctc_lpa", "notice_period_days",
-  "experience_years", "min_score", "max_per_run",
+  "current_ctc_lpa", "expected_ctc_lpa", "notice_period_days", "min_score", "max_per_run",
 ];
+const ABOUT_FIELDS = [
+  "name", "email", "phone", "location", "linkedin", "github", "portfolio",
+  "degree", "college", "graduation_year", "cgpa",
+];
+markTouched($("#about-form"));
 
 const tags = (items) => items.map((item) => `<span class="tag">${esc(item)}</span>`).join("");
 
@@ -393,13 +488,16 @@ async function loadProfile() {
   PROFILE_FIELDS.forEach((name) => {
     form.elements[name].value = p[name] ?? "";
   });
+  const [years, months] = splitMonths(p.experience_months ?? 0);
+  form.elements.exp_years.value = years;
+  form.elements.exp_months.value = months;
 
-  const fact = (label, value) => `<dt>${label}</dt><dd>${esc(value)}</dd>`;
-  $("#facts").innerHTML =
-    fact("Name", p.name) +
-    fact("Email", p.email) +
-    fact("Phone", p.phone) +
-    fact("Location", p.location);
+  const about = $("#about-form");
+  ABOUT_FIELDS.forEach((name) => {
+    about.elements[name].value = p[name] ?? "";
+    about.elements[name].classList.remove("is-auto");
+    delete about.elements[name].dataset.touched;
+  });
 
   $("#skills").innerHTML = tags(p.skills);
   $("#ask-first").innerHTML = tags(p.ask_first);
@@ -414,16 +512,42 @@ async function loadProfile() {
 
 $("#profile-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const form = event.target;
   const body = {};
-  for (const element of event.target.elements) {
-    if (!element.name) continue;
-    body[element.name] = element.value === "" ? null : Number(element.value);
+  for (const name of PROFILE_FIELDS) {
+    const value = form.elements[name].value;
+    body[name] = value === "" ? null : Number(value);
   }
+  if (Number(form.elements.exp_months.value || 0) > 11) {
+    $("#saved").textContent = "Months should be 0 to 11";
+    return;
+  }
+  body.experience_months = joinMonths(form);
   try {
     await api("/api/profile", { method: "POST", body });
     $("#saved").textContent = "Saved to profile.yaml";
   } catch (error) {
     $("#saved").textContent = `Not saved: ${error.message}`;
+  }
+});
+
+$("#about-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const body = {};
+  for (const name of ABOUT_FIELDS) {
+    if (name === "email") continue;
+    const value = form.elements[name].value.trim();
+    body[name] = ["graduation_year", "cgpa"].includes(name)
+      ? (value === "" ? null : Number(value))
+      : value;
+  }
+  try {
+    await api("/api/profile", { method: "POST", body });
+    $("#about-saved").textContent = "Saved";
+    loadProfile();
+  } catch (error) {
+    $("#about-saved").textContent = `Not saved: ${error.message}`;
   }
 });
 
@@ -450,9 +574,14 @@ $("#resume-input").addEventListener("change", async (event) => {
   const upload = new FormData();
   upload.append("file", file);
   try {
-    await api("/api/resume", { method: "POST", body: upload });
+    const result = await api("/api/resume", { method: "POST", body: upload });
+    await loadProfile();
+    // Offer what the new resume says for the empty boxes; nothing is saved until Save.
+    const filled = fillFromResume($("#about-form"), result.found || {}, { onlyEmpty: true });
     $("#resume-state").textContent = `${file.name} uploaded`;
-    loadProfile();
+    if (filled.length) {
+      $("#about-saved").textContent = `Filled ${filled.join(", ")} from the new resume. Check, then press Save.`;
+    }
   } catch (error) {
     $("#resume-state").textContent = error.message;
   }

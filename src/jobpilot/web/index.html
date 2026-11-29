@@ -77,21 +77,48 @@
 
         <form id="onboard-form" class="card onboard__form" novalidate>
           <fieldset class="onboard__group">
-            <legend><h4>About you</h4></legend>
+            <legend><h4>1. Your resume</h4></legend>
+            <label class="dropzone" id="dropzone">
+              <input type="file" name="resume" accept="application/pdf" required>
+              <span class="dropzone__title" id="dropzone-title">Choose your resume (PDF)</span>
+              <span class="muted small" id="dropzone-note">jobpilot reads it on this computer and fills in what it finds below. You check it, fix anything, and fill the rest.</span>
+            </label>
+            <p class="autofill-note" id="autofill-note" role="status" hidden></p>
+          </fieldset>
+
+          <fieldset class="onboard__group">
+            <legend><h4>2. About you</h4></legend>
             <div class="form-grid">
               <label class="field"><span class="field__label">Full name</span><input name="name" required autocomplete="name"></label>
               <label class="field"><span class="field__label">Phone</span><input name="phone" autocomplete="tel" placeholder="+91 90000 00000"></label>
               <label class="field"><span class="field__label">City</span><input name="location" required placeholder="Gurugram"></label>
-              <label class="field"><span class="field__label">Experience</span>
-                <span class="input-group"><input name="experience_years" type="number" step="0.5" min="0" value="0" required><span class="input-group__suffix">years</span></span>
-              </label>
+              <div class="field"><span class="field__label">Work experience</span>
+                <div class="exp-pair">
+                  <span class="input-group"><input name="exp_years" type="number" min="0" max="50" step="1" value="0" aria-label="Years of experience"><span class="input-group__suffix">years</span></span>
+                  <span class="input-group"><input name="exp_months" type="number" min="0" max="11" step="1" value="0" aria-label="Months of experience"><span class="input-group__suffix">months</span></span>
+                </div>
+              </div>
               <label class="field"><span class="field__label">LinkedIn</span><input name="linkedin" placeholder="https://linkedin.com/in/you"></label>
               <label class="field"><span class="field__label">GitHub</span><input name="github" placeholder="https://github.com/you"></label>
+              <label class="field"><span class="field__label">Portfolio</span><input name="portfolio" placeholder="https://you.dev"></label>
             </div>
           </fieldset>
 
           <fieldset class="onboard__group">
-            <legend><h4>What employers ask</h4></legend>
+            <legend><h4>3. Education</h4></legend>
+            <div class="form-grid">
+              <label class="field"><span class="field__label">Degree</span><input name="degree" placeholder="B.Tech, Computer Science"></label>
+              <label class="field"><span class="field__label">College</span><input name="college"></label>
+              <label class="field"><span class="field__label">Graduation year</span><input name="graduation_year" type="number" min="1970" max="2100"></label>
+              <label class="field"><span class="field__label">CGPA</span>
+                <span class="input-group"><input name="cgpa" type="number" step="0.01" min="0" max="10"><span class="input-group__suffix">/ 10</span></span>
+              </label>
+            </div>
+            <input type="hidden" name="highest_qualification">
+          </fieldset>
+
+          <fieldset class="onboard__group">
+            <legend><h4>4. What employers ask</h4></legend>
             <div class="form-grid form-grid--3">
               <label class="field"><span class="field__label">Current CTC</span>
                 <span class="input-group"><input name="current_ctc_lpa" type="number" step="0.1" min="0"><span class="input-group__suffix">LPA</span></span>
@@ -106,21 +133,12 @@
           </fieldset>
 
           <fieldset class="onboard__group">
-            <legend><h4>Jobs you want</h4></legend>
+            <legend><h4>5. Jobs you want</h4></legend>
             <label class="field"><span class="field__label">Roles, separated by commas</span>
               <input name="keywords" required value="software engineer, python developer, backend developer">
             </label>
             <label class="field"><span class="field__label">Places, separated by commas</span>
               <input name="locations" required value="bengaluru, gurugram, remote">
-            </label>
-          </fieldset>
-
-          <fieldset class="onboard__group">
-            <legend><h4>Your resume</h4></legend>
-            <label class="dropzone" id="dropzone">
-              <input type="file" name="resume" accept="application/pdf" required>
-              <span class="dropzone__title" id="dropzone-title">Choose your resume (PDF)</span>
-              <span class="muted small">jobpilot reads your skills from it and uploads it with applications.</span>
             </label>
           </fieldset>
 
@@ -327,10 +345,13 @@
               <span class="field__label">Notice period</span>
               <span class="input-group"><input type="number" name="notice_period_days"><span class="input-group__suffix">days</span></span>
             </label>
-            <label class="field">
-              <span class="field__label">Experience</span>
-              <span class="input-group"><input type="number" step="0.5" name="experience_years"><span class="input-group__suffix">years</span></span>
-            </label>
+            <div class="field">
+              <span class="field__label">Work experience</span>
+              <div class="exp-pair">
+                <span class="input-group"><input type="number" min="0" max="50" step="1" name="exp_years" aria-label="Years of experience"><span class="input-group__suffix">years</span></span>
+                <span class="input-group"><input type="number" min="0" max="11" step="1" name="exp_months" aria-label="Months of experience"><span class="input-group__suffix">months</span></span>
+              </div>
+            </div>
             <label class="field">
               <span class="field__label">Minimum match score</span>
               <span class="input-group"><input type="number" name="min_score" min="0" max="100"><span class="input-group__suffix">/ 100</span></span>
@@ -348,7 +369,24 @@
 
         <article class="card card--sage">
           <header class="card__head card__head--plain"><h3>About you</h3></header>
-          <dl class="facts" id="facts"></dl>
+          <p class="muted small">Filled from your resume. Change anything and press Save.</p>
+          <form id="about-form" class="form-grid">
+            <label class="field"><span class="field__label">Full name</span><input name="name" required></label>
+            <label class="field"><span class="field__label">Email</span><input name="email" disabled title="Your sign-in email"></label>
+            <label class="field"><span class="field__label">Phone</span><input name="phone"></label>
+            <label class="field"><span class="field__label">City</span><input name="location" required></label>
+            <label class="field"><span class="field__label">LinkedIn</span><input name="linkedin"></label>
+            <label class="field"><span class="field__label">GitHub</span><input name="github"></label>
+            <label class="field"><span class="field__label">Portfolio</span><input name="portfolio"></label>
+            <label class="field"><span class="field__label">Degree</span><input name="degree"></label>
+            <label class="field"><span class="field__label">College</span><input name="college"></label>
+            <label class="field"><span class="field__label">Graduation year</span><input name="graduation_year" type="number" min="1970" max="2100"></label>
+            <label class="field"><span class="field__label">CGPA</span><input name="cgpa" type="number" step="0.01" min="0" max="10"></label>
+            <div class="form-grid__foot">
+              <button class="btn btn--sage" type="submit">Save</button>
+              <span class="muted" id="about-saved"></span>
+            </div>
+          </form>
           <div class="resume-row">
             <div>
               <h5>Resume</h5>

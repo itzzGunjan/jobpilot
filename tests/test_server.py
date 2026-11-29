@@ -2,7 +2,9 @@
 sees their own data. A fake runner is used, so no browser is started."""
 
 import re
+import sys
 import time
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -178,7 +180,7 @@ def test_onboarding_creates_a_private_workspace(app_factory, tmp_path):
     assert c.post("/api/resume", files={"file": ("cv.txt", b"hello", "text/plain")}).status_code == 400
     onboard(c)
     home = tmp_path / "data" / "users" / me["id"]
-    profile = yaml.safe_load((home / "profile.yaml").read_text())
+    profile = yaml.safe_load((home / "profile.yaml").read_text(encoding="utf-8"))
     assert profile["email"] == "asha@example.com" and profile["first_name"] == "Asha"
     assert profile["resume_pdf"] == str(home / "resume.pdf") and (home / "resume.pdf").read_bytes() == PDF
     assert profile["search"]["keywords"] == ["python developer"] and "pune" in profile["match"]["locations"]
@@ -245,14 +247,45 @@ def test_profile_update(app_factory, tmp_path):
     r = c.post("/api/profile", json={"current_ctc_lpa": 6.5, "notice_period_days": 15, "min_score": 70,
                                      "experience_years": None})
     assert r.status_code == 200 and r.json()["notice_period_days"] == 15
-    text = (tmp_path / "data" / "users" / me["id"] / "profile.yaml").read_text()
+    text = (tmp_path / "data" / "users" / me["id"] / "profile.yaml").read_text(encoding="utf-8")
     assert text.startswith("# jobpilot profile for Asha Verma")  # header comment kept
     data = yaml.safe_load(text)
     assert data["current_ctc_lpa"] == 6.5 and data["match"]["min_score"] == 70
     assert data["experience_years"] == 1  # blank = leave as is
     bad = c.post("/api/profile", json={"min_score": 500})
     assert bad.status_code == 422
-    assert yaml.safe_load((tmp_path / "data" / "users" / me["id"] / "profile.yaml").read_text())
+    assert yaml.safe_load((tmp_path / "data" / "users" / me["id"] / "profile.yaml").read_text(encoding="utf-8"))
+
+
+def test_resume_upload_fills_the_form_and_everything_stays_editable(app_factory, tmp_path):
+    app, _ = app_factory()
+    c = client_for(app)
+    me = signup(c)
+    demo_resume = (Path(__file__).resolve().parents[1] / "src/jobpilot/demo_data/resume.pdf").read_bytes()
+    r = c.post("/api/resume", files={"file": ("cv.pdf", demo_resume, "application/pdf")})
+    found = r.json()["found"]
+    assert found["name"] == "Demo Candidate" and found["highest_qualification"] == "B.Tech"
+    assert "email" not in found  # the sign-in email is the one used
+    assert "python" in found["skills"]
+    # Nothing is saved from the resume until the person sends the form.
+    assert c.get("/api/me").json()["onboarded"] is False
+
+    body = {**ONBOARD, "experience_months": 7, "degree": found["degree"], "cgpa": 8.1}
+    del body["experience_years"]
+    assert c.post("/api/onboarding", json=body).status_code == 200
+    p = c.get("/api/profile").json()
+    assert p["experience_months"] == 7 and p["experience_years"] == 0.58
+    assert p["experience_text"] == "7 months" and p["cgpa"] == 8.1
+
+    edit = {"name": "Asha K Verma", "github": "https://github.com/asha", "college": "",
+            "graduation_year": 2025, "experience_months": 15, "location": ""}
+    p = c.post("/api/profile", json=edit).json()
+    assert p["name"] == "Asha K Verma" and p["github"] == "https://github.com/asha"
+    assert p["location"] == "Pune"  # required: blank means leave as is
+    assert p["experience_text"] == "1 year 3 months" and p["experience_years"] == 1.25
+    data = yaml.safe_load((tmp_path / "data" / "users" / me["id"] / "profile.yaml").read_text(encoding="utf-8"))
+    assert data["first_name"] == "Asha" and data["last_name"] == "K Verma"
+    assert data["graduation_year"] == 2025 and data["college"] == ""
 
 
 # -- helpers ----------------------------------------------------------------------
@@ -267,7 +300,7 @@ def test_set_yaml_scalar():
 
 
 def test_runner_runs_a_real_process():
-    r = Runner(command=["python3", "-c"], env={"JOBPILOT_HOME": "/tmp/somebody"})
+    r = Runner(command=[sys.executable, "-c"], env={"JOBPILOT_HOME": "/tmp/somebody"})
     r.start("echo", ["import os; print('hello'); print(os.environ['JOBPILOT_HOME'])"])
     r.proc.wait()
     for _ in range(50):
@@ -295,7 +328,7 @@ def test_login_button_runs_login_in_the_persons_workspace(app_factory):
 
 
 def test_runner_output_is_utf8():
-    r = Runner(command=["python3", "-c"])
+    r = Runner(command=[sys.executable, "-c"])
     r.start("symbols", ["print('★ score ≥ 60 → ₹10 LPA')"])
     r.proc.wait()
     for _ in range(50):
